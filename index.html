@@ -569,8 +569,9 @@ function admStudents() {
     if (!d) return;
     var opts = '<option value="">كل المراحل</option>' + S.grades.map(function (g) { return '<option value="' + esc(g.id) + '"' + (f.gradeId === g.id ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('');
     var h = '<div class="card row"><select id="sg" data-chg="sg">' + opts + '</select><select id="ss" data-chg="sg"><option value="">كل الحالات</option><option value="active"' + (f.status === 'active' ? ' selected' : '') + '>نشط</option><option value="inactive"' + (f.status === 'inactive' ? ' selected' : '') + '>موقوف</option></select><input id="sq" placeholder="بحث بالاسم" value="' + esc(f.q) + '" style="max-width:220px"><button class="btn" data-act="sfilter">بحث</button><span class="muted">العدد: ' + d.total + '</span></div>';
-    h += '<div class="card scroll"><table class="t"><tr><th>الاسم</th><th>الصف</th><th>الحالة</th><th>آخر دخول</th><th></th></tr>' + d.students.map(function (s) {
-      return '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.gradeName) + '</td><td>' + (s.status === 'active' ? 'نشط' : 'موقوف') + '</td><td>' + esc(fmtDate(s.lastLoginAt)) + '</td><td><div class="row"><button class="btn sm" data-act="sreset" data-id="' + s.id + '">رمز جديد</button><button class="btn sm ghost" data-act="sgrade" data-id="' + s.id + '">تغيير الصف</button><button class="btn sm ghost" data-act="snotes" data-id="' + s.id + '" data-n="' + esc(s.name) + '">ملاحظات</button><button class="btn sm ghost" data-act="sstatus" data-id="' + s.id + '" data-s="' + (s.status === 'active' ? 'inactive' : 'active') + '">' + (s.status === 'active' ? 'إيقاف' : 'تفعيل') + '</button><button class="btn sm danger" data-act="sdel" data-id="' + s.id + '">حذف</button></div></td></tr>';
+    if (d.students.length) h += bsBar('student');
+    h += '<div class="card scroll"><table class="t"><tr><th><input type="checkbox" style="width:auto" data-chg="bsall" data-k="student"></th><th>الاسم</th><th>الصف</th><th>الحالة</th><th>آخر دخول</th><th></th></tr>' + d.students.map(function (s) {
+      return '<tr><td>' + bsBox('student', s.id) + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.gradeName) + '</td><td>' + (s.status === 'active' ? 'نشط' : 'موقوف') + '</td><td>' + esc(fmtDate(s.lastLoginAt)) + '</td><td><div class="row"><button class="btn sm" data-act="sreset" data-id="' + s.id + '">رمز جديد</button><button class="btn sm ghost" data-act="sgrade" data-id="' + s.id + '">تغيير الصف</button><button class="btn sm ghost" data-act="snotes" data-id="' + s.id + '" data-n="' + esc(s.name) + '">ملاحظات</button><button class="btn sm ghost" data-act="sstatus" data-id="' + s.id + '" data-s="' + (s.status === 'active' ? 'inactive' : 'active') + '">' + (s.status === 'active' ? 'إيقاف' : 'تفعيل') + '</button><button class="btn sm danger" data-act="sdel" data-id="' + s.id + '">حذف</button></div></td></tr>';
     }).join('') + '</table></div>';
     V().innerHTML = h;
   });
@@ -651,9 +652,9 @@ function admTables() {
   run(function () { return call('admin.tables', { gradeId: A.grade, kind: kind }); }).then(function (d) {
     if (!d) return; A.tl = d;
     var h = '<div class="card row"><b>المرحلة:</b>' + gradeSelect('ag', A.grade) + '<select id="tk" data-chg="tk"><option value="table"' + (kind === 'table' ? ' selected' : '') + '>الجداول</option><option value="linking"' + (kind === 'linking' ? ' selected' : '') + '>طريقة الربط</option></select><span class="sp"></span><button class="btn gold" data-act="tnew">+ جدول جديد</button></div>';
-    if (!d.length) h += '<div class="empty">لا توجد جداول هنا بعد.</div>';
+    if (!d.length) h += '<div class="empty">لا توجد جداول هنا بعد.</div>'; else h += bsBar('table');
     d.forEach(function (t) {
-      h += '<section class="card"><div class="row"><h3>' + esc(t.title) + '</h3><span class="badge ' + (t.status === 'published' ? 'pub">منشور' : 'draft">مسودة') + '</span><span class="muted">' + t.rows + ' صف × ' + t.cols + ' عمود · ' + t.links + ' ارتباط شرح</span></div>' +
+      h += '<section class="card"><div class="row">' + bsBox('table', t.id) + '<h3>' + esc(t.title) + '</h3><span class="badge ' + (t.status === 'published' ? 'pub">منشور' : 'draft">مسودة') + '</span><span class="muted">' + t.rows + ' صف × ' + t.cols + ' عمود · ' + t.links + ' ارتباط شرح</span></div>' +
         '<div class="row"><button class="btn sm" data-act="tedit" data-id="' + t.id + '">تعديل</button><button class="btn sm gold" data-act="tex" data-id="' + t.id + '">إدارة الشروحات</button><button class="btn sm ghost" data-act="tprog" data-id="' + t.id + '">متابعة الطلاب</button><button class="btn sm ghost" data-act="tmove" data-id="' + t.id + '" data-d="up">▲</button><button class="btn sm ghost" data-act="tmove" data-id="' + t.id + '" data-d="down">▼</button><button class="btn sm ghost" data-act="tcopy" data-id="' + t.id + '">نسخ إلى مرحلة</button><button class="btn sm danger" data-act="tdel" data-id="' + t.id + '">حذف</button></div></section>';
     });
     V().innerHTML = h;
@@ -687,9 +688,9 @@ function admVideos() {
   run(function () { return call('admin.videos', { gradeId: A.grade }); }).then(function (d) {
     if (!d) return; A.vl = d; var vtops = []; d.forEach(function (v) { if (v.topic && vtops.indexOf(v.topic) < 0) vtops.push(v.topic); }); if (A.vtopic && vtops.indexOf(A.vtopic) < 0) A.vtopic = ''; if (A.vtopic) d = d.filter(function (v) { return v.topic === A.vtopic; });
     var h = '<div class="card row"><b>المرحلة:</b>' + gradeSelect('ag', A.grade) + '<label>الموضوع <select data-chg="vtopic"><option value="">كل المواضيع</option>' + vtops.map(function (t) { return '<option' + (t === A.vtopic ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></label><span class="sp"></span><button class="btn gold" data-act="vnew">+ فيديو جديد</button></div><div class="note">تظهر الفيديوهات للطلاب في مرحلتها فقط. ضع «الموضوع» لتُربط تلقائيًا بروابط شجرة القواعد.</div>';
-    if (!d.length) h += '<div class="empty">لا توجد فيديوهات في هذه المرحلة.</div>';
+    if (!d.length) h += '<div class="empty">لا توجد فيديوهات في هذه المرحلة.</div>'; else h += bsBar('video');
     d.forEach(function (v) {
-      h += '<section class="card"><div class="row"><h3>' + esc(v.title) + '</h3>' + (v.topic ? '<span class="badge">🏷️ ' + esc(v.topic) + '</span>' : '') + '<span class="badge ' + (v.status === 'published' ? 'pub">منشور' : 'draft">' + (v.status === 'archived' ? 'مؤرشف' : 'مسودة')) + '</span><span class="badge">' + esc(({ youtube: 'يوتيوب', drive: 'Drive', link: 'رابط' })[v.type]) + '</span><span class="muted">مرتبط بـ ' + v.uses + ' موضع</span></div>' +
+      h += '<section class="card"><div class="row">' + bsBox('video', v.id) + '<h3>' + esc(v.title) + '</h3>' + (v.topic ? '<span class="badge">🏷️ ' + esc(v.topic) + '</span>' : '') + '<span class="badge ' + (v.status === 'published' ? 'pub">منشور' : 'draft">' + (v.status === 'archived' ? 'مؤرشف' : 'مسودة')) + '</span><span class="badge">' + esc(({ youtube: 'يوتيوب', drive: 'Drive', link: 'رابط' })[v.type]) + '</span><span class="muted">مرتبط بـ ' + v.uses + ' موضع</span></div>' +
         '<div class="row"><button class="btn sm" data-act="vedit" data-id="' + v.id + '">تعديل</button><button class="btn sm ghost" data-act="vstat" data-id="' + v.id + '" data-s="' + (v.status === 'published' ? 'archived' : 'published') + '">' + (v.status === 'published' ? 'أرشفة' : 'نشر') + '</button><button class="btn sm danger" data-act="vdel" data-id="' + v.id + '">حذف من المكتبة</button></div></section>';
     });
     V().innerHTML = h;
@@ -1306,8 +1307,8 @@ function admBank() {
         '<div class="row" style="margin-top:8px">' + sel('QB.f.type', [['', 'كل الأنواع']].concat(Object.keys(QT).map(function (k) { return [k, QT[k]]; })), f.type) + sel('QB.f.difficulty', [['', 'كل المستويات'], ['easy', 'سهل'], ['medium', 'متوسط'], ['hard', 'صعب']], f.difficulty) +
         sel('QB.f.topic', [['', 'كل المواضيع']].concat(d.topics.map(function (t) { return [t, t]; })), f.topic) + sel('QB.f.status', [['', 'كل الحالات'], ['published', 'منشور'], ['draft', 'مسودة']], f.status) +
         '<input data-bind="QB.f.q" placeholder="بحث في نص السؤال" value="' + esc(f.q) + '" style="max-width:220px"><button class="btn sm" data-act="qsearch">بحث</button></div></div>';
-      h += '<div class="card"><div class="row"><h3>القطع النحوية (' + W.QB.passages.length + ')</h3></div>' + (W.QB.passages.length ? W.QB.passages.map(function (p) { return '<div class="lrow"><span><b>' + esc(p.title) + '</b> <span class="muted">· ' + p.uses + ' سؤال</span></span><span class="sp"></span><button class="btn sm" data-act="pedit" data-id="' + p.id + '">تعديل</button><button class="btn sm danger" data-act="pdel" data-id="' + p.id + '">حذف</button></div>'; }).join('') : '<p class="muted">لا توجد قطع بعد. القطعة نص واحد تُربط به عدة أسئلة.</p>') + '</div>';
-      h += '<div class="card"><div class="row"><h3>الأسئلة (' + d.total + ')</h3><span class="sp"></span><button class="btn sm danger" data-act="qdelsel"' + (nsel ? '' : ' disabled') + '>حذف المحدد (' + nsel + ')</button></div>';
+      h += '<div class="card"><div class="row"><h3>القطع النحوية (' + W.QB.passages.length + ')</h3>' + (W.QB.passages.length ? '<span class="sp"></span><label class="row"><input type="checkbox" style="width:auto" data-chg="bsall" data-k="passage"> الكل</label><button class="btn sm danger" data-act="bsdel" data-k="passage" disabled>حذف المحدد (0)</button>' : '') + '</div>' + (W.QB.passages.length ? W.QB.passages.map(function (p) { return '<div class="lrow">' + bsBox('passage', p.id) + '<span><b>' + esc(p.title) + '</b> <span class="muted">· ' + p.uses + ' سؤال</span></span><span class="sp"></span><button class="btn sm" data-act="pedit" data-id="' + p.id + '">تعديل</button><button class="btn sm danger" data-act="pdel" data-id="' + p.id + '">حذف</button></div>'; }).join('') : '<p class="muted">لا توجد قطع بعد. القطعة نص واحد تُربط به عدة أسئلة.</p>') + '</div>';
+      h += '<div class="card"><div class="row"><h3>الأسئلة (' + d.total + ')</h3><label class="row"><input type="checkbox" style="width:auto" data-chg="qselall"> تحديد الكل</label><span class="sp"></span><button class="btn sm danger" data-act="qdelsel"' + (nsel ? '' : ' disabled') + '>حذف المحدد (' + nsel + ')</button></div>';
       h += d.questions.length ? d.questions.map(function (q) {
         return '<div class="lrow"><input type="checkbox" style="width:auto" data-chg="qsel" data-id="' + q.id + '"' + (W.QB.sel[q.id] ? ' checked' : '') + '><span class="sp"><span class="badge">' + QT[q.type] + '</span> ' + esc(q.stem.slice(0, 110)) + (q.stem.length > 110 ? '…' : '') + ' <span class="muted">· ' + q.points + ' · ' + DF[q.difficulty] + (q.topic ? ' · ' + esc(q.topic) : '') + (q.uses ? ' · في ' + q.uses + ' اختبار' : '') + '</span></span>' +
           '<span class="badge ' + (q.status === 'published' ? 'pub">منشور' : 'draft">مسودة') + '</span><button class="btn sm" data-act="qedit" data-id="' + q.id + '">تعديل</button><button class="btn sm ghost" data-act="qprev" data-id="' + q.id + '">معاينة</button><button class="btn sm ghost" data-act="qcopy" data-id="' + q.id + '">نسخ</button><button class="btn sm danger" data-act="qdel" data-id="' + q.id + '">حذف</button></div>';
@@ -1349,9 +1350,9 @@ function admExams() {
   run(function () { return call('admin.exams', { gradeId: A.grade }); }).then(function (d) {
     if (!d) return;
     var h = '<div class="card row"><b>المرحلة:</b>' + gradeSelect('ag', A.grade) + '<span class="sp"></span><button class="btn gold" data-act="exnew">+ اختبار جديد</button></div>';
-    if (!d.length) h += '<div class="empty">لا توجد اختبارات في هذه المرحلة.</div>';
+    if (!d.length) h += '<div class="empty">لا توجد اختبارات في هذه المرحلة.</div>'; else h += bsBar('exam');
     d.forEach(function (e) {
-      h += '<section class="card"><div class="row"><h3>' + esc(e.title) + '</h3><span class="badge ' + (e.status === 'published' ? 'pub">منشور' : 'draft">مسودة') + '</span><span class="muted">' + e.questionCount + ' سؤال · ' + e.max + ' درجة · ' + (e.timeLimitMin ? e.timeLimitMin + ' دقيقة' : 'بلا زمن') + ' · ' + (e.maxAttempts ? e.maxAttempts + ' محاولة' : 'محاولات مفتوحة') + ' · مرتبط بـ ' + e.links + ' جدول · ' + e.attempts + ' محاولة' + (e.pending ? ' (' + e.pending + ' بانتظار التصحيح)' : '') + (e.avgPercent !== null ? ' · المتوسط ' + e.avgPercent + '%' : '') + '</span></div>' +
+      h += '<section class="card"><div class="row">' + bsBox('exam', e.id) + '<h3>' + esc(e.title) + '</h3><span class="badge ' + (e.status === 'published' ? 'pub">منشور' : 'draft">مسودة') + '</span><span class="muted">' + e.questionCount + ' سؤال · ' + e.max + ' درجة · ' + (e.timeLimitMin ? e.timeLimitMin + ' دقيقة' : 'بلا زمن') + ' · ' + (e.maxAttempts ? e.maxAttempts + ' محاولة' : 'محاولات مفتوحة') + ' · مرتبط بـ ' + e.links + ' جدول · ' + e.attempts + ' محاولة' + (e.pending ? ' (' + e.pending + ' بانتظار التصحيح)' : '') + (e.avgPercent !== null ? ' · المتوسط ' + e.avgPercent + '%' : '') + '</span></div>' +
         '<div class="row"><button class="btn sm" data-act="exedit" data-id="' + e.id + '">تعديل وأسئلة وروابط</button><button class="btn sm ghost" data-act="exprevw" data-id="' + e.id + '">معاينة</button><button class="btn sm gold" data-act="exresults" data-id="' + e.id + '">النتائج</button><button class="btn sm ghost" data-act="exmv" data-id="' + e.id + '" data-d="up">▲</button><button class="btn sm ghost" data-act="exmv" data-id="' + e.id + '" data-d="down">▼</button><button class="btn sm danger" data-act="exdel" data-id="' + e.id + '">حذف</button></div></section>';
     });
     V().innerHTML = h;
@@ -1429,6 +1430,13 @@ function renderAttempt() {
   V().innerHTML = h;
 }
 
+/* تحديد وحذف متعدد (v1.19): الحالة تُقرأ من مربعات التحديد الظاهرة نفسها فلا يُحذف شيء غير مرئي */
+function bsBox(k, id) { return '<input type="checkbox" class="bsx" style="width:auto" data-chg="bssel" data-k="' + k + '" data-id="' + esc(id) + '">'; }
+function bsIds(k) { return [].slice.call(document.querySelectorAll('.bsx[data-k=' + k + ']:checked')).map(function (x) { return x.dataset.id; }); }
+function bsRefresh(k) { var n = bsIds(k).length, b = document.querySelector('[data-act=bsdel][data-k=' + k + ']'); if (b) { b.disabled = !n; b.textContent = 'حذف المحدد (' + n + ')'; } }
+function bsBar(k) { return '<div class="card row bsbar"><label class="row"><input type="checkbox" style="width:auto" data-chg="bsall" data-k="' + k + '"> تحديد الكل</label><span class="sp"></span><button class="btn sm danger" data-act="bsdel" data-k="' + k + '" disabled>حذف المحدد (0)</button></div>'; }
+var BS_RELOAD = { table: function () { admTables(); }, video: function () { admVideos(); }, exam: function () { admExams(); }, lab: function () { admLab(); }, student: function () { admStudents(); }, passage: function () { admBank(); } };
+var BS_NAME = { table: 'جدول', video: 'فيديو', exam: 'اختبار', lab: 'جملة', student: 'طالب', passage: 'قطعة' };
 function delQuestions(ids) {
   if (!ids.length) return;
   formModal('حذف الأسئلة', [], {}, 'سيُحذف ' + ids.length + ' سؤال من البنك. متابعة؟', 'حذف').then(function (ok) {
@@ -1907,8 +1915,9 @@ function renderLab() {
   else if (LB.sub === 'list') {
     h += '<div class="card row"><label>الموضوع <select data-chg="lbtopic"><option value="">الكل</option>' + LB.scope.topics.map(function (t) { return '<option' + (t === LB.topic ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></label></div><div class="card row"><button class="btn gold" data-act="lbnew">+ جملة جديدة</button><label class="btn ghost">استيراد جمل (CSV / Excel / JSON)<input type="file" accept=".csv,.txt,.tsv,.xlsx,.json" data-chg="lbfile" hidden></label><button class="btn ghost" data-act="lbexport" data-f="csv">تصدير CSV</button><button class="btn ghost" data-act="lbexport" data-f="json">تصدير JSON</button><button class="btn ghost" data-act="lbtemplate">تنزيل قالب</button></div>';
     if (!LB.list.length) h += '<div class="card"><div class="empty">لا جمل لهذه المرحلة بعد.</div></div>';
+    if (LB.list.length) h += bsBar('lab');
     LB.list.forEach(function (s) {
-      h += '<div class="card lrow"><div class="sp"><b class="lab-text">' + esc(s.text) + '</b><br><span class="muted">' + esc(s.topic || 'بلا موضوع') + ' · ' + LB_DIFF[s.difficulty] + ' · ' + s.wordCount + ' كلمة · ' + s.attempts + ' محاولة' + (s.avg != null ? ' · المتوسط ' + s.avg + '%' : '') + '</span></div><span class="badge ' + (s.status === 'published' ? 'pub' : '') + '">' + (s.status === 'published' ? 'منشور' : 'مسودة') + '</span><button class="btn sm" data-act="lbedit" data-id="' + esc(s.id) + '">تعديل</button><button class="btn sm ghost" data-act="lbcopy" data-id="' + esc(s.id) + '">نسخ</button><button class="btn sm danger" data-act="lbdel" data-id="' + esc(s.id) + '">حذف</button></div>';
+      h += '<div class="card lrow">' + bsBox('lab', s.id) + '<div class="sp"><b class="lab-text">' + esc(s.text) + '</b><br><span class="muted">' + esc(s.topic || 'بلا موضوع') + ' · ' + LB_DIFF[s.difficulty] + ' · ' + s.wordCount + ' كلمة · ' + s.attempts + ' محاولة' + (s.avg != null ? ' · المتوسط ' + s.avg + '%' : '') + '</span></div><span class="badge ' + (s.status === 'published' ? 'pub' : '') + '">' + (s.status === 'published' ? 'منشور' : 'مسودة') + '</span><button class="btn sm" data-act="lbedit" data-id="' + esc(s.id) + '">تعديل</button><button class="btn sm ghost" data-act="lbcopy" data-id="' + esc(s.id) + '">نسخ</button><button class="btn sm danger" data-act="lbdel" data-id="' + esc(s.id) + '">حذف</button></div>';
     });
   } else if (LB.sub === 'reviews') {
     h += '<p class="muted">إجابات نصية كتبها الطلاب ولم تطابق الإجابات المقبولة. اقبلها لتُحتسب لهم الدرجة.</p>';
@@ -2195,20 +2204,21 @@ function clCats(list) {
   var mx = Math.max.apply(null, list.map(function (c) { return c.count; }).concat([1]));
   return list.map(function (c) { return '<div class="clrow"><span>' + esc(c.name) + '</span><div class="bar"><i style="width:' + Math.round(c.count / mx * 100) + '%"></i></div><b>' + c.count + '</b></div>'; }).join('');
 }
-function clRepeats(list) { return list.length ? list.map(function (r) { return '<div class="clrow"><b>' + esc(r.label) + '</b><br><span class="muted">' + esc(r.topic) + ' · أُخطئ فيه ' + r.count + ' مرات' + (r.students > 1 ? ' من ' + r.students + ' طلاب' : '') + '</span></div>'; }).join('') : '<div class="empty">لا أخطاء متكررة.</div>'; }
+function clRepeats(list, student) { return list.length ? list.map(function (r) { return '<div class="clrow"><b>' + esc(r.label) + '</b><br><span class="muted">' + esc(r.topic) + ' · أُخطئ فيه ' + r.count + ' مرات' + (r.students > 1 ? ' من ' + r.students + ' طلاب' : '') + '</span>' + (student && r.go ? '<div class="row" style="margin-top:6px">' + clGo(r.go, student) + '</div>' : '') + '</div>'; }).join('') : '<div class="empty">لا أخطاء متكررة.</div>'; }
+function clGo(g, student) { return student && g ? '<button class="btn sm gold" data-act="clgo" data-k="' + g.k + '" data-id="' + esc(g.id) + '" data-i="' + (g.i == null ? '' : g.i) + '">' + (g.k === 'lab' ? '🧪 تدرّب عليه في المختبر' : '📝 افتح الاختبار' + (g.title ? ': ' + esc(g.title.slice(0, 24)) : '')) + '</button>' : ''; }
 function clinicHtml(v, student) {
   var h = '<div class="clsum"><div><b>' + v.total + '</b><span>محاولة مُقيَّمة</span></div><div><b>' + v.wrong + '</b><span>خطأ</span></div><div><b>' + v.rate + '%</b><span>نسبة الخطأ</span></div></div>' + (v.fixed ? '<div class="note okn">✅ عالجتَ ' + v.fixed + ' خطأ بحلّها حلًّا صحيحًا، فلم تعد تُحتسب عليك.</div>' : '') + (v.wrong === 0 && v.total ? '<div class="card clnone"><h3>🎉 لا توجد أخطاء</h3><p class="muted">كل ما أخطأتَ فيه سابقًا صحّحتَه. واصل!</p></div>' : '');
   if (!v.total && !v.fixed) return h + '<div class="card"><div class="empty">' + (student ? 'لا أخطاء مسجّلة بعد. أجرِ اختبارًا أو جرّب مختبر الإعراب لتظهر تحليلات مستواك.' : 'لا بيانات بعد.') + '</div></div>';
   if (v.wrong === 0) return student ? h : h + '<div class="card"><h3>📊 معدل الخطأ لكل موضوع</h3>' + clTopics(v.topics) + '</div>';
-  h += '<div class="card"><h3>🎯 نقاط الضعف</h3>' + (v.weak.length ? v.weak.map(function (t) { return '<div class="clrow weak"><b>' + esc(t.topic) + '</b> — ' + t.wrong + ' خطأ بانتظار العلاج ' + (student ? '' : (CL_TREND[t.trend] || '')) + '</div>'; }).join('') : '<p class="muted">لا نقطة ضعف الآن.</p>') + '</div>';
+  h += '<div class="card"><h3>🎯 نقاط الضعف</h3>' + (v.weak.length ? v.weak.map(function (t) { return '<div class="clrow weak"><b>' + esc(t.topic) + '</b> — ' + t.wrong + ' خطأ بانتظار العلاج ' + (student ? '' : (CL_TREND[t.trend] || '')) + (student && t.go ? '<div class="row">' + clGo(t.go, student) + '</div>' : '') + '</div>'; }).join('') : '<p class="muted">لا نقطة ضعف الآن.</p>') + '</div>';
   if (student && v.remedy.length) {
     h += '<div class="card"><h3>🩺 العلاج المقترح</h3>' + v.remedy.map(function (r) {
       var b = (r.cards.length ? '<button class="btn sm gold" data-act="clcards" data-t="' + esc(r.topic) + '">راجع ' + r.cards.length + ' بطاقة</button> ' : '') + r.sentences.map(function (s) { return '<button class="btn sm" data-act="clsent" data-id="' + esc(s.id) + '">أعرب: ' + esc(s.text.slice(0, 28)) + '</button> '; }).join('') + r.tables.map(function (t) { return '<button class="btn sm ghost" data-act="tbl" data-id="' + esc(t.id) + '">جدول: ' + esc(t.title) + '</button> '; }).join('');
       return '<div class="clrow"><b>' + esc(r.topic) + '</b><div class="row">' + (b || '<span class="muted">لا مواد علاجية منشورة لهذا الموضوع بعد؛ أخبر معلمك.</span>') + '</div></div>';
     }).join('') + '</div>';
   }
-  h += '<div class="card"><h3>📊 معدل الخطأ لكل موضوع</h3>' + clTopics(v.topics) + '</div><div class="card"><h3>🏷️ أنواع الأخطاء</h3>' + clCats(v.cats) + '</div><div class="card"><h3>🔁 أخطاء تتكرر</h3>' + clRepeats(v.repeats) + '</div>';
-  if (v.recent) h += '<div class="card"><h3>🕒 آخر الأخطاء</h3>' + v.recent.map(function (r) { return '<div class="clrow"><b>' + esc(r.label) + '</b><br><span class="muted">' + (r.src === 'lab' ? 'مختبر الإعراب' : 'اختبار') + ' · ' + esc(r.topic) + (r.cats.length ? ' · ' + r.cats.map(esc).join('، ') : '') + '</span></div>'; }).join('') + '</div>';
+  h += '<div class="card"><h3>📊 معدل الخطأ لكل موضوع</h3>' + clTopics(v.topics) + '</div><div class="card"><h3>🏷️ أنواع الأخطاء</h3>' + clCats(v.cats) + '</div><div class="card"><h3>🔁 أخطاء تتكرر</h3>' + clRepeats(v.repeats, student) + '</div>';
+  if (v.recent) h += '<div class="card"><h3>🕒 آخر الأخطاء</h3>' + v.recent.map(function (r) { return '<div class="clrow"><b>' + esc(r.label) + '</b><br><span class="muted">' + (r.src === 'lab' ? 'مختبر الإعراب' : 'اختبار') + ' · ' + esc(r.topic) + (r.cats.length ? ' · ' + r.cats.map(esc).join('، ') : '') + '</span>' + (student && r.go ? '<div class="row" style="margin-top:6px">' + clGo(r.go, student) + '</div>' : '') + '</div>'; }).join('') + '</div>';
   return h;
 }
 function stuClinic() { run(function () { return call('clinic.me'); }).then(function (v) { if (v) V().innerHTML = '<div class="card"><h2>🩺 عيادة الأخطاء</h2><p class="muted">نحلّل أخطاءك في الاختبارات ومختبر الإعراب لنحدد نقاط ضعفك ونقترح لك العلاج.</p></div>' + clinicHtml(v, true); }); }
@@ -2237,6 +2247,10 @@ Object.assign(acts, {
   clsave: function () {
     var cats = []; document.querySelectorAll('[data-clc]').forEach(function (el) { cats[+el.dataset.clc] = el.value; });
     run(function () { return call('admin.clinic.cfg.set', { config: { cats: cats, weakRate: CL.cfg.weakRate, minItems: CL.cfg.minItems } }); }).then(function (r) { if (r) { CL.cfg = r.config; toast('حُفظت إعدادات العيادة'); admClinic(); } });
+  },
+  clgo: function (d) {
+    if (d.k === 'lab') run(function () { return call('lab.get', { id: d.id }); }).then(function (c) { if (c) { LS.cur = c; LS.sel = d.i === '' ? null : +d.i; LS.res = null; ST.tab = 'lab'; renderStudent(); } });
+    else { ST.tab = 'exams'; renderStudent(); }
   },
   clcards: function (d) { CS.topic = d.t; ST.tab = 'cards'; renderStudent(); },
   clsent: function (d) { run(function () { return call('lab.get', { id: d.id }); }).then(function (c) { if (c) { LS.cur = c; LS.sel = null; LS.res = null; ST.tab = 'lab'; renderStudent(); } }); }
@@ -2797,6 +2811,16 @@ Object.assign(acts, {
   },
   ftsave: function () { var f = {}; document.querySelectorAll('[data-fk]').forEach(function (el) { f[el.dataset.fk] = el.checked ? '1' : '0'; }); run(function () { return call('admin.features.set', { features: f }); }).then(function (l) { if (l) { AF.list = l; toast('حُفظت الأقسام المفعّلة'); } }); }
 });
+Object.assign(acts, {
+  bsdel: function (d) {
+    var k = d.k, ids = bsIds(k); if (!ids.length) return;
+    var warn = k === 'student' ? 'سيُحذف ' + ids.length + ' طالب نهائيًا مع كل بياناتهم (المحاولات والتقدم والنقاط والرسائل) ولا يمكن التراجع. للإيقاف المؤقت استخدم «إيقاف» بدل الحذف. متابعة؟' : 'سيُحذف ' + ids.length + ' ' + BS_NAME[k] + ' مع روابطه. متابعة؟';
+    formModal('حذف متعدد', [], {}, warn, 'حذف').then(function (ok) {
+      if (!ok) return;
+      run(function () { return call('admin.bulk.delete', { kind: k, ids: ids }); }).then(function (r) { if (!r) return; toast('تم حذف ' + r.deleted + (r.failed ? ' · تعذّر ' + r.failed : '')); BS_RELOAD[k](); });
+    });
+  }
+});
 document.addEventListener('click', function (e) { var b = e.target.closest('[data-act]'); if (b && acts[b.dataset.act]) acts[b.dataset.act](b.dataset, b); });
 document.addEventListener('change', function (e) {
   var b = e.target.closest('[data-chg]'); if (!b) return;
@@ -2844,6 +2868,9 @@ document.addEventListener('change', function (e) {
   else if (b.dataset.chg === 'apgrade') { AP.grade = b.value; AP.ed = null; admPassages(); }
   else if (b.dataset.chg === 'pstopic') { PS.topic = b.value; PS.q = (document.getElementById('psq') || {}).value || ''; stuPassages(); }
   else if (b.dataset.chg === 'pslevel') { PS.level = b.value; PS.q = (document.getElementById('psq') || {}).value || ''; stuPassages(); }
+  else if (b.dataset.chg === 'bssel') { bsRefresh(b.dataset.k); }
+  else if (b.dataset.chg === 'bsall') { [].forEach.call(document.querySelectorAll('.bsx[data-k=' + b.dataset.k + ']'), function (x) { x.checked = b.checked; }); bsRefresh(b.dataset.k); }
+  else if (b.dataset.chg === 'qselall') { [].forEach.call(document.querySelectorAll('[data-chg=qsel]'), function (x) { x.checked = b.checked; W.QB.sel[x.dataset.id] = b.checked; }); var n = Object.keys(W.QB.sel).filter(function (k) { return W.QB.sel[k]; }).length, qb = document.querySelector('[data-act=qdelsel]'); if (qb) { qb.disabled = !n; qb.textContent = 'حذف المحدد (' + n + ')'; } }
   else if (b.dataset.chg === 'cbgrade') { CB.grade = b.value; CB.ed = null; CB.imp = null; admCards(); }
   else if (b.dataset.chg === 'cbstatus') { CB.status = b.value; admCards(); }
   else if (b.dataset.chg === 'cdsel') { if (b.checked) CB.sel[b.dataset.id] = 1; else delete CB.sel[b.dataset.id]; }
