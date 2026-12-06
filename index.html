@@ -56,9 +56,18 @@ table.t{width:100%;border-collapse:collapse}table.t th,table.t td{padding:8px;bo
 .topbar{background:var(--navy);color:var(--ivory);padding:12px 16px;display:flex;gap:10px;align-items:center;border-bottom:3px solid var(--gold)}
 .topbar b{color:var(--gold);font-family:'Amiri',serif;font-size:1.3rem}
 .exb{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;display:inline-block}
-table.gt th{background:var(--navy);color:var(--gold);white-space:nowrap}
-table.gt td{min-width:90px}
-table.gt tr:nth-child(even) td{background:#eef6f1}
+/* جدول الشرح (v1.21) */
+.tblw{border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 10px rgba(14,59,47,.08);margin:12px 0;background:#fff;-webkit-overflow-scrolling:touch}
+table.gtb{width:100%;border-collapse:separate;border-spacing:0}
+table.gtb th{background:var(--navy);color:var(--gold);padding:13px 14px;font-weight:700;font-size:1rem;text-align:right;white-space:normal;min-width:110px;border-bottom:3px solid var(--gold)}
+table.gtb td{padding:13px 14px;font-family:'Amiri',serif;font-size:1.2rem;line-height:1.9;color:#17382d;border-bottom:1px solid #dfeae3;vertical-align:middle;overflow-wrap:anywhere;min-width:110px}
+table.gtb tbody tr:nth-child(even) td{background:#f1f8f3}
+table.gtb tbody tr:hover td{background:#e3f2e8}
+table.gtb tbody tr:last-child td{border-bottom:0}
+table.gtb td:first-child{font-weight:700;color:var(--navy)}
+table.gtb td:not(:last-child),table.gtb th:not(:last-child){border-left:1px solid #dfeae3}
+table.gtb th:not(:last-child){border-left-color:rgba(255,255,255,.12)}
+@media(max-width:600px){table.gtb th{padding:10px;font-size:.95rem;min-width:96px}table.gtb td{padding:10px;font-size:1.12rem;min-width:96px}}
 .player{position:relative;padding-top:56.25%;margin:10px 0;border-radius:12px;overflow:hidden;background:#000}
 .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vitem{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px;margin:6px 0;background:#fff;width:100%;text-align:right;font:inherit;cursor:pointer}
@@ -614,7 +623,7 @@ function tableHtml(t) {
   if (S.role === 'student') PG.tbl = t;
   var anyRow = t.rows.some(function (r) { return r.ex; });
   return '<div class="card"><button class="btn ghost sm" data-act="back">← رجوع</button><h2>' + esc(t.title) + '</h2>' + (t.description ? '<p class="muted">' + esc(t.description) + '</p>' : '') +
-    '<div class="scroll"><table class="t gt"><thead><tr>' + t.columns.map(function (c) { return '<th>' + esc(c.title) + exBtn(c.ex, 'column', t.id, c.id) + '</th>'; }).join('') + (anyRow ? '<th></th>' : '') + '</tr></thead><tbody>' +
+    '<div class="scroll tblw"><table class="t gtb"><thead><tr>' + t.columns.map(function (c) { return '<th>' + esc(c.title) + exBtn(c.ex, 'column', t.id, c.id) + '</th>'; }).join('') + (anyRow ? '<th></th>' : '') + '</tr></thead><tbody>' +
     t.rows.map(function (r) { return '<tr>' + r.cells.map(function (x) { return '<td>' + esc(x) + '</td>'; }).join('') + (anyRow ? '<td>' + exBtn(r.ex, 'row', t.id, r.id) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>' +
     '<div class="row" style="margin-top:12px">' + (t.ex ? exBtn(t.ex, 'table', t.id, '', true) : '') + (S.role === 'student' ? '<button class="btn" data-act="quiz" data-id="' + esc(t.id) + '">اختبر نفسك</button><button class="btn ghost" data-act="tmsg">مراسلة المعلم</button><button class="btn ' + (t.mine && t.mine.status === 'done' ? 'gold' : 'ghost') + '" data-act="tstat" data-s="done">أتممت الاختبار</button><button class="btn ' + (t.mine && t.mine.status === 'notdone' ? 'gold' : 'ghost') + '" data-act="tstat" data-s="notdone">لم أتم الاختبار</button>' : '') + '</div>' +
     (t.mine && t.mine.status === 'done' && t.mine.doneAt ? '<p class="muted">أتممت الاختبار في: ' + esc(fmtDate(t.mine.doneAt)) + '</p>' : '') +
