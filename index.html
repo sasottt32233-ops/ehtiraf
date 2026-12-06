@@ -954,7 +954,7 @@ function admQImport() {
 function renderQiPreview() {
   var p = QI.prev, s = p.summary, ok = s.create + s.update > 0, act = { create: 'إنشاء', update: 'تحديث', skip: 'تخطٍّ', none: 'خطأ' };
   var h = '<div class="card"><h3>معاينة الاستيراد من: ' + esc(QI.src) + '</h3><div class="row"><label class="fld"><span>المرحلة</span>' + gradeSelect('qig', QI.grade).replace('data-chg="qig"', 'data-chg="qigrade"') + '</label></div>' +
-    '<div class="fld"><span>عند وجود سؤال بالنص والنوع نفسيهما</span>' + [['skip', 'تخطّي المكرر (الأكثر أمانًا)'], ['update', 'تحديث الموجود (يبقى في اختباراته)'], ['new', 'استيراد نسخة جديدة']].map(function (o) { return '<label class="row"><input type="radio" name="qidup" style="width:auto" data-chg="qidup" value="' + o[0] + '"' + (QI.dup === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') + '</div>' +
+    '<div class="note">كل سؤال في الملف يُنشأ سؤالًا جديدًا مستقلًا، فلا يتداخل مع أسئلة اختبارات أخرى حتى لو تكرر نصه في البنك.</div>' +
     '<p><b>سيُنشأ:</b> ' + s.create + ' · <b>سيُحدَّث:</b> ' + s.update + ' · <b>سيُتخطى:</b> ' + s.skip + ' · <b>به أخطاء:</b> ' + s.failed + ' · <b>قطع جديدة:</b> ' + s.passages + ' · <b>اختبارات جديدة:</b> ' + s.examsCreate + (s.examsUpdate ? ' · <b>اختبارات ستُحدَّث:</b> ' + s.examsUpdate : '') + (s.examsSkip ? ' · <b>اختبارات ستُتخطى:</b> ' + s.examsSkip : '') + '</p>' +
     '<div class="row"><button class="btn gold" data-act="qistart"' + (ok ? '' : ' disabled') + '>ابدأ الاستيراد</button><button class="btn ghost" data-act="atab" data-t="qimport">إلغاء</button></div>' +
     (s.failed ? '<p class="muted">الصفوف التي بها أخطاء لن تُستورد، وبقية الصفوف تُستورد. صحّحها في الملف وأعد رفعه، أو استوردها لاحقًا وحدها.</p>' : '') + '</div>';
@@ -1384,10 +1384,10 @@ function renderExam() {
     if (x.imp) {
       var im = x.imp, pv = im.prev, sm = pv && pv.summary;
       h += '<div class="card"><h3>استيراد أسئلة إلى «' + esc(x.s.title) + '»</h3><p class="muted">الملف: ' + esc(im.name) + ' — ' + im.rows.length + ' صف. تُضاف الأسئلة إلى أسئلة هذا الاختبار الحالية (لا تستبدلها)، ويُتجاهل عمود «الاختبار» في الملف.</p>' +
-        (sm ? '<div class="note">جديدة: <b>' + sm.create + '</b> · موجودة في البنك وتُربط بالاختبار: <b>' + (sm.skip + sm.update) + '</b> · بها أخطاء: <b>' + sm.failed + '</b></div>' : '') +
+        (sm ? '<div class="note">جديدة: <b>' + sm.create + '</b> سؤال سيُضاف إلى هذا الاختبار · بها أخطاء: <b>' + sm.failed + '</b></div>' : '') +
         (pv && pv.exams[0] && pv.exams[0].errors.length ? '<div class="note bad">' + pv.exams[0].errors.map(function (e) { return esc(e.msg) + ' — ' + esc(e.fix); }).join('<br>') + '</div>' : '') +
         (pv && sm.failed ? '<div class="note bad"><b>صفوف لن تُستورد:</b><br>' + pv.items.filter(function (i) { return i.errors.length; }).slice(0, 8).map(function (i) { return 'صف ' + i.row + ': ' + esc(i.errors[0].msg); }).join('<br>') + '</div>' : '') +
-        '<label class="fld"><span>إن وُجد السؤال نفسه في البنك</span><select data-chg="eximpdup"><option value="skip"' + (im.dup === 'skip' ? ' selected' : '') + '>استخدم الموجود (لا تكرره)</option><option value="update"' + (im.dup === 'update' ? ' selected' : '') + '>حدّث نصه من الملف</option><option value="new"' + (im.dup === 'new' ? ' selected' : '') + '>أنشئ نسخة جديدة</option></select></label>' +
+        '<div class="note">الأسئلة المستوردة تُنشأ جديدة ومستقلة وتُضاف إلى هذا الاختبار فقط، حتى لو وُجد مثلها في البنك.</div>' +
         '<label class="row"><input type="checkbox" style="width:auto" data-chg="eximppub"' + (im.publish ? ' checked' : '') + '> انشر الأسئلة الجديدة مباشرة</label>' +
         '<div class="row"><button class="btn gold" data-act="eximprun"' + (!pv || !(sm.create + sm.skip + sm.update) || (pv.exams[0] && pv.exams[0].errors.length) ? ' disabled' : '') + '>استيراد وإضافة للاختبار</button><button class="btn ghost" data-act="eximpcancel">إلغاء</button><button class="btn sm ghost" data-act="qitpl" data-t="csv">تنزيل قالب CSV</button></div></div>';
     }
