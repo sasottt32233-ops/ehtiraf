@@ -364,7 +364,7 @@ function rawCall(action, payload) {
   return new Promise(function (res, rej) { CQ.push({ a: action, p: payload || {}, res: res, rej: rej }); if (CQ.length >= 12) { callFlush(); } else if (!CT) { CT = 1; Promise.resolve().then(callFlush); } });
 }
 /* عرض فوري ثم تحديث في الخلفية (v1.17): شاشات القراءة الآمنة فقط للطالب. الاختبارات والعيادة والمتجر والدرجات تُجلب حيّة دائمًا. */
-var SWR_OK = { 'home.get': 1, 'home.placement': 1, 'journey.get': 1, 'dash.me': 1, 'tables.mine': 1, 'videos.mine': 1, 'exams.mine': 1, 'tree.list': 1, 'tree.get': 1, 'passages.list': 1, 'passages.get': 1, 'lab.list': 1, 'honor.get': 1 };
+var SWR_OK = { 'table.get': 1, 'home.get': 1, 'home.placement': 1, 'journey.get': 1, 'dash.me': 1, 'tables.mine': 1, 'videos.mine': 1, 'exams.mine': 1, 'tree.list': 1, 'tree.get': 1, 'passages.list': 1, 'passages.get': 1, 'lab.list': 1, 'honor.get': 1 };
 var SWR_WRITE = /\.(set|save|submit|start|status|send|buy|choose|done|answer|review|delete|create|update|reply|move|copy|import|rate|reset|login|logout|register)\b|^(auth|admin)\./i;
 var RV = 0, SWR_MAX_AGE = 7 * 864e5;
 try { new MutationObserver(function () { RV++; }).observe(app, { childList: true, subtree: true, characterData: true }); } catch (e) { }
@@ -372,12 +372,18 @@ function swrKey(a, p) { return 'swr:' + String(S.token || '').slice(-12) + ':' +
 function swrGet(k) { try { var j = localStorage.getItem(k); if (!j) return null; var o = JSON.parse(j); return Date.now() - o.t > SWR_MAX_AGE ? null : o; } catch (e) { return null; } }
 function swrPut(k, d, str) { try { str = str || JSON.stringify(d); if (str.length < 250000) localStorage.setItem(k, JSON.stringify({ t: Date.now(), s: str, d: d })); } catch (e) { swrClear(); } }
 function swrClear() { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('swr:') === 0) localStorage.removeItem(k); }); } catch (e) { } }
+/* ملف المحتوى السريع من GitHub (seed.json): يظهر فورًا ثم يتأكد الخادم في الخلفية */
+var SEED = null, SEEDDONE = !window.API_URL, SEEDP = null;
+function seedKey(a, p) { p = p || {}; return a + '|' + Object.keys(p).filter(function (k) { return p[k] !== '' && p[k] !== null && p[k] !== undefined; }).sort().map(function (k) { return k + '=' + p[k]; }).join('&'); }
+if (window.API_URL) { try { SEEDP = fetch('seed.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { SEED = j; SEEDDONE = true; }, function () { SEEDDONE = true; }); } catch (e) { SEEDDONE = true; } }
+function seedGet(a, p) { var g = ST.me && ST.me.student && ST.me.student.gradeId, d = SEED && SEED.g && g && SEED.g[g] && SEED.g[g][seedKey(a, p)]; return d === undefined || d === null ? null : { t: 0, s: JSON.stringify(d), d: d }; }
 var swrTimer = null;
 function swrRerender() { clearTimeout(swrTimer); swrTimer = setTimeout(function () { if (S.role === 'student' && S.token && ST.me && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) renderStudent(); }, 60); }
 function call(action, payload) {
   payload = payload || {};
   if (S.role !== 'student' || !SWR_OK[action]) { if (SWR_WRITE.test(action)) swrClear(); return rawCall(action, payload); }
-  var k = swrKey(action, payload), c = swrGet(k);
+  var k = swrKey(action, payload), c = swrGet(k) || seedGet(action, payload);
+  if (!c && !SEEDDONE && SEEDP) return Promise.race([SEEDP, new Promise(function (r) { setTimeout(r, 900); })]).then(function () { SEEDDONE = true; return call(action, payload); });
   if (c && Date.now() - c.t < 4000) return Promise.resolve(c.d); // حديث جدًا: بلا طلب
   var net = rawCall(action, payload).then(function (d) {
     var str = JSON.stringify(d); swrPut(k, d, str);
@@ -550,6 +556,7 @@ function admSettings() {
       sel('s_pol', 'سياسة تغيير الصف', [['disabled', 'غير مسموح'], ['approval', 'بموافقة المعلم'], ['free', 'مسموح مباشرة']], s.gradeChangePolicy) +
       sel('s_prog', 'سياسة التقدم عند تغيير الصف (تُسجَّل الآن وتُطبَّق مع نظام التقدم)', [['keep', 'نقل/إبقاء التقدم'], ['new', 'بدء مسار جديد']], s.progressPolicy) +
       '<label class="fld"><span>بريد المعلم</span><input id="s_mail" value="' + esc(s.teacherEmail) + '"></label><button class="btn" data-act="savesettings">حفظ</button></div>' +
+      '<div class="card"><h3>📦 ملف المحتوى السريع (GitHub)</h3><p class="muted">ينشئ ملف seed.json فيه الجداول والشجرة والفيديوهات والمختبر والقطع المنشورة لكل صف، ليظهر للطالب فورًا قبل ردّ الخادم. ارفعه إلى GitHub داخل مجلد docs بجانب index.html كلما غيّرت المحتوى. لا يحوي بيانات طلاب ولا الاختبارات. المحتوى فيه عام لمن يملك رابط الموقع.</p><button class="btn" data-act="seedexport">تنزيل seed.json</button></div>' +
       '<div class="card"><h3>🧹 تنظيف قاعدة البيانات</h3><p class="muted">كل ما تحذفه من التطبيق يُمسح من الجداول فورًا. هذا الزر يمسح أيضًا أي بقايا قديمة محذوفة سابقًا (صفوف معلَّمة «محذوف» وما يتبعها). كما يحذف من ملف Sheets تبويبات الميزات المحذوفة (الخريطة، المقرر، التحدي، المتجر، البطاقات، الشهادات). يصغّر الملف فتصير القراءة أسرع. ننصح بنسخة احتياطية من ملف Google Sheets أولًا.</p><button class="btn danger" data-act="dbpurge">امسح المحذوفات نهائيًا</button></div>';
   });
 }
@@ -1385,7 +1392,7 @@ var acts = {
   },
   login: function () { var c = document.getElementById('cd').value; run(function () { return call('auth.login', { code: c }); }).then(function (r) { if (!r) return; S.token = r.token; S.role = 'student'; save(); start(); }); },
   tlogin: function () { var p = document.getElementById('pn').value; run(function () { return call('auth.teacherLogin', { pin: p }); }).then(function (r) { if (!r) return; S.token = r.token; S.role = 'teacher'; save(); start(); }); },
-  logout: function () { call('auth.logout').catch(function () { }).then(function () { S.token = null; save(); welcome('code'); }); },
+  logout: function () { call('auth.logout').catch(function () { }); Promise.resolve().then(function () { S.token = null; save(); welcome('code'); }); }, // خروج فوري دون انتظار الخادم
   stab: function (d) { ST.tab = d.t; renderStudent(); },
   back: function () { if (S.role === 'teacher') renderAdmin(); else renderStudent(); },
   gradereq: function () {
@@ -1393,6 +1400,7 @@ var acts = {
     run(function () { return call('grade.request', { gradeId: g }); }).then(function (r) { if (!r) return; toast(r.applied ? 'تم الانتقال إلى صفك الجديد' : 'تم إرسال الطلب للمعلم'); start(); });
   },
   atab: function (d) { A.tab = d.t; renderAdmin(); },
+  seedexport: function () { run(function () { return call('admin.seed.export'); }).then(function (r) { if (r) { download('seed.json', JSON.stringify(r), 'application/json'); toast('تم تنزيل seed.json: ارفعه إلى GitHub بجانب index.html'); } }); },
   dbpurge: function () { formModal('تنظيف قاعدة البيانات', [], {}, 'سيُمسح نهائيًا كل ما حُذف سابقًا مع ما يتبعه (نتائج الاختبارات المحذوفة وروابطها). لا يمكن التراجع. هل أخذت نسخة احتياطية؟', 'امسح').then(function (ok) { if (ok) run(function () { return call('admin.db.purge'); }).then(function (r) { if (r) toast('تم مسح ' + r.removed + ' صفًا' + (r.droppedSheets ? ' وحذف ' + r.droppedSheets + ' تبويبًا قديمًا' : '')); }); }); },
   sfilter: function () { A.sf = { gradeId: document.getElementById('sg').value, status: document.getElementById('ss').value, q: document.getElementById('sq').value }; admStudents(); },
   sreset: function (d) { run(function () { return call('admin.student.resetCode', { id: d.id }); }).then(function (r) { if (r) formModal('رمز الدخول الجديد', [], {}, 'سلّم هذا الرمز للطالب الآن، فلن يظهر مرة أخرى: ' + r.code, 'تم'); }); },
