@@ -330,7 +330,7 @@ li.gn.mmflash>.gnh{animation:mmf 2.2s ease}
 <script>
 (function () {
 'use strict';
-var S = { token: null, role: null, grades: [] }, ST = { tab: 'home', me: null }, A = { tab: 'courses', grade: null, data: null };
+var S = { token: null, role: null, grades: [] }, ST = { tab: 'home', me: null }, A = { tab: 'students', grade: null, data: null };
 var app = document.getElementById('app');
 try { S.token = localStorage.getItem('apn_t'); S.role = localStorage.getItem('apn_r'); } catch (e) { }
 function save() { try { if (!S.token) { localStorage.removeItem('apn_me'); swrClear(); } if (S.token) { localStorage.setItem('apn_t', S.token); localStorage.setItem('apn_r', S.role); } else { localStorage.removeItem('apn_t'); localStorage.removeItem('apn_r'); } } catch (e) { } }
@@ -364,7 +364,7 @@ function rawCall(action, payload) {
   return new Promise(function (res, rej) { CQ.push({ a: action, p: payload || {}, res: res, rej: rej }); if (CQ.length >= 12) { callFlush(); } else if (!CT) { CT = 1; Promise.resolve().then(callFlush); } });
 }
 /* عرض فوري ثم تحديث في الخلفية (v1.17): شاشات القراءة الآمنة فقط للطالب. الاختبارات والعيادة والمتجر والدرجات تُجلب حيّة دائمًا. */
-var SWR_OK = { 'home.get': 1, 'home.placement': 1, 'journey.get': 1, 'dash.me': 1, 'tables.mine': 1, 'videos.mine': 1, 'exams.mine': 1, 'tree.list': 1, 'tree.get': 1, 'passages.list': 1, 'passages.get': 1, 'lab.list': 1, 'honor.get': 1, 'course.mine': 1, 'map.get': 1 };
+var SWR_OK = { 'home.get': 1, 'home.placement': 1, 'journey.get': 1, 'dash.me': 1, 'tables.mine': 1, 'videos.mine': 1, 'exams.mine': 1, 'tree.list': 1, 'tree.get': 1, 'passages.list': 1, 'passages.get': 1, 'lab.list': 1, 'honor.get': 1 };
 var SWR_WRITE = /\.(set|save|submit|start|status|send|buy|choose|done|answer|review|delete|create|update|reply|move|copy|import|rate|reset|login|logout|register)\b|^(auth|admin)\./i;
 var RV = 0, SWR_MAX_AGE = 7 * 864e5;
 try { new MutationObserver(function () { RV++; }).observe(app, { childList: true, subtree: true, characterData: true }); } catch (e) { }
@@ -470,14 +470,7 @@ function showCode(code, then, note) {
 }
 
 /* ---------------- الطالب ---------------- */
-function courseHtml(d) {
-  if (!d.units.length) return '<div class="empty">لا توجد وحدات منشورة في مقرر هذا الصف حتى الآن.</div>';
-  return d.units.map(function (u, i) {
-    return '<section class="card"><h3><span class="num">' + (i + 1) + '</span>' + esc(u.title) + '</h3>' + (u.description ? '<p class="muted">' + esc(u.description) + '</p>' : '') +
-      (u.lessons.length ? '<ul class="lessons">' + u.lessons.map(function (l) { return '<li><button class="link" data-act="lesson" data-id="' + esc(l.id) + '">' + esc(l.title) + '</button></li>'; }).join('') + '</ul>' : '<p class="muted">لا دروس منشورة بعد.</p>') + '</section>';
-  }).join('');
-}
-var STU_TABS = [['home', '🏠', 'الرئيسية'], ['journey', '🧭', 'رحلتي'], ['dash', '📊', 'لوحتي'], ['map', '🗺️', 'خريطة احتراف النحو'], ['course', '📚', 'مقرر صفي'], ['tables', '📋', 'الجداول'], ['linking', '🔗', 'طريقة الربط'], ['exams', '📝', 'الاختبارات'], ['lab', '🧪', 'مختبر الإعراب'], ['tree', '🌳', 'شجرة القواعد'], ['passages', '📖', 'بنك القطع'], ['challenge', '⚡', 'تحدي اليوم'], ['streak', '🔥', 'سلسلة الإنجاز'], ['store', '🎁', 'متجر المكافآت'], ['cards', '🗂️', 'بطاقات المراجعة'], ['clinic', '🩺', 'عيادة الأخطاء'], ['honor', '🏅', 'لوحة الشرف'], ['certs', '🎓', 'شهاداتي'], ['videos', '🎬', 'فيديوهات الشرح'], ['msgs', '✉️', 'رسائلي'], ['settings', '⚙️', 'إعدادات حسابي']];
+var STU_TABS = [['home', '🏠', 'الرئيسية'], ['journey', '🧭', 'رحلتي'], ['dash', '📊', 'لوحتي'], ['tables', '📋', 'الجداول'], ['linking', '🔗', 'طريقة الربط'], ['exams', '📝', 'الاختبارات'], ['lab', '🧪', 'مختبر الإعراب'], ['tree', '🌳', 'شجرة القواعد'], ['passages', '📖', 'بنك القطع'], ['clinic', '🩺', 'عيادة الأخطاء'], ['honor', '🏅', 'لوحة الشرف'], ['videos', '🎬', 'فيديوهات الشرح'], ['msgs', '✉️', 'رسائلي'], ['settings', '⚙️', 'إعدادات حسابي']];
 function prefetch() { // تحميل مسبق هادئ للشاشات المتوقعة بعد الدخول
   var list = [['journey.get', {}], ['dash.me', {}], ['tables.mine', { kind: 'table' }], ['exams.mine', {}], ['videos.mine', {}], ['tree.list', {}]];
   (function next(i) { if (i >= list.length || !S.token || S.role !== 'student') return; var a = list[i][0], p = list[i][1], k = swrKey(a, p), c = swrGet(k);
@@ -486,7 +479,6 @@ function prefetch() { // تحميل مسبق هادئ للشاشات المتو�
 }
 function featOn(k) { var f = (ST.me && ST.me.student && ST.me.student.features) || {}; return k === 'home' || k === 'settings' || f[k] !== '0'; }
 function renderStudent() {
-  chStop();
   clearRun();
   var s = ST.me.student; try { localStorage.setItem('apn_me', JSON.stringify(ST.me)); } catch (e) { }
   app.innerHTML = '<div class="topbar"><b>احتراف النحو</b><span class="sp"></span><span>' + esc(s.name) + ' · ' + esc(s.gradeName) + '</span><button class="btn gold sm" data-act="logout">خروج</button></div>' +
@@ -496,20 +488,13 @@ function renderStudent() {
   if (!window.__pf) { window.__pf = 1; setTimeout(prefetch, 1800); }
   if (ST.tab === 'home') stuHome();
   else if (ST.tab === 'dash') stuDash();
-  else if (ST.tab === 'map') stuMap();
   else if (ST.tab === 'lab') stuLab();
-  else if (ST.tab === 'cards') stuCards();
-  else if (ST.tab === 'challenge') stuChallenge();
   else if (ST.tab === 'journey') stuJourney();
   else if (ST.tab === 'passages') stuPassages();
-  else if (ST.tab === 'streak') stuStreak();
-  else if (ST.tab === 'store') stuStore();
   else if (ST.tab === 'tree') stuTree();
   else if (ST.tab === 'clinic') stuClinic();
   else if (ST.tab === 'msgs') stuMsgs();
   else if (ST.tab === 'honor') stuHonor();
-  else if (ST.tab === 'certs') stuCerts();
-  else if (ST.tab === 'course') run(function () { return call('course.mine'); }).then(function (d) { if (d) document.getElementById('view').innerHTML = '<h2>' + esc(d.gradeName) + '</h2>' + courseHtml(d); });
   else if (ST.tab === 'tables') stuTables('table');
   else if (ST.tab === 'linking') stuTables('linking');
   else if (ST.tab === 'exams') stuExams();
@@ -525,7 +510,7 @@ function studentSettings() {
 }
 
 /* ---------------- المعلم ---------------- */
-var ADM_TABS = [['home', 'الصفحة الرئيسية'], ['courses', 'المراحل والمقررات'], ['students', 'الطلاب'], ['tables', 'الجداول وطريقة الربط'], ['import', 'الاستيراد والتصدير'], ['bank', 'بنك الأسئلة'], ['qimport', 'استيراد/تصدير الأسئلة'], ['exams', 'الاختبارات'], ['grading', 'النتائج والتصحيح'], ['videos', 'مكتبة الفيديوهات'], ['explain', 'إدارة الشروحات'], ['map', 'خريطة التعلم'], ['lab', 'مختبر الإعراب'], ['tree', 'شجرة القواعد'], ['challenge', 'التحدي اليومي'], ['rewards', 'السلسلة والمتجر'], ['passages', 'بنك القطع'], ['features', 'الأقسام المفعّلة'], ['cards', 'بطاقات المراجعة'], ['clinic', 'عيادة الأخطاء'], ['gami', 'المستويات والشارات'], ['certs', 'الشهادات'], ['inbox', 'الرسائل'], ['requests', 'طلبات تغيير الصف'], ['settings', 'الإعدادات'], ['preview', 'عرض الطالب']];
+var ADM_TABS = [['home', 'الصفحة الرئيسية'], ['students', 'الطلاب'], ['tables', 'الجداول وطريقة الربط'], ['import', 'الاستيراد والتصدير'], ['bank', 'بنك الأسئلة'], ['qimport', 'استيراد/تصدير الأسئلة'], ['exams', 'الاختبارات'], ['grading', 'النتائج والتصحيح'], ['videos', 'مكتبة الفيديوهات'], ['explain', 'إدارة الشروحات'], ['lab', 'مختبر الإعراب'], ['tree', 'شجرة القواعد'], ['passages', 'بنك القطع'], ['features', 'الأقسام المفعّلة'], ['clinic', 'عيادة الأخطاء'], ['gami', 'المستويات والشارات'], ['inbox', 'الرسائل'], ['requests', 'طلبات تغيير الصف'], ['settings', 'الإعدادات']];
 function gradeSelect(id, sel) { return '<select id="' + id + '" data-chg="' + id + '">' + S.grades.map(function (g) { return '<option value="' + esc(g.id) + '"' + (g.id === sel ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select>'; }
 function renderAdmin() {
   A.ed = null;
@@ -533,45 +518,11 @@ function renderAdmin() {
     if (!g) return; S.grades = g; A.grade = A.grade || g[0].id;
     app.innerHTML = '<div class="topbar"><b>لوحة المعلم</b><span class="sp"></span><button class="btn gold sm" data-act="logout">خروج</button></div><div class="wrap"><div class="tabs">' +
       ADM_TABS.map(function (t) { return '<button class="tab' + (A.tab === t[0] ? ' on' : '') + '" data-act="atab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div id="view"></div></div>';
-    ({ courses: admCourses, tables: admTables, import: admImport, inbox: admInbox, gami: admGami, certs: admCerts, map: admMap, lab: admLab, cards: admCards, clinic: admClinic, challenge: admChallenge, rewards: admRewards, passages: admPassages, features: admFeatures, tree: admTree, home: admHome, qimport: admQImport, bank: admBank, exams: admExams, grading: admGrading, videos: admVideos, explain: admExplain, students: admStudents, requests: admRequests, settings: admSettings, preview: admPreview })[A.tab]();
+    ({ tables: admTables, import: admImport, inbox: admInbox, gami: admGami, lab: admLab, clinic: admClinic, passages: admPassages, features: admFeatures, tree: admTree, home: admHome, qimport: admQImport, bank: admBank, exams: admExams, grading: admGrading, videos: admVideos, explain: admExplain, students: admStudents, requests: admRequests, settings: admSettings })[A.tab]();
   });
 }
 function V() { return document.getElementById('view'); }
-function admCourses() {
-  run(function () { return call('admin.units', { gradeId: A.grade }); }).then(function (d) {
-    if (!d) return; A.data = d;
-    var h = '<div class="card row"><b>المرحلة:</b>' + gradeSelect('ag', A.grade) + '<span class="sp"></span><button class="btn gold" data-act="unitnew">+ وحدة جديدة</button></div>';
-    if (!d.units.length) h += '<div class="empty">لا توجد وحدات في هذه المرحلة بعد.</div>';
-    d.units.forEach(function (u, i) {
-      h += '<section class="card"><div class="row"><h3><span class="num">' + (i + 1) + '</span>' + esc(u.title) + '</h3><span class="badge ' + (u.status === 'published' ? 'pub">منشورة' : 'draft">مسودة') + '</span>' +
-        (u.publishAt ? '<span class="muted">نشر: ' + esc(fmtDate(u.publishAt)) + '</span>' : '') + (u.hideAt ? '<span class="muted">إخفاء: ' + esc(fmtDate(u.hideAt)) + '</span>' : '') + '</div>' +
-        '<div class="row"><button class="btn sm" data-act="unitedit" data-id="' + u.id + '">تعديل</button><button class="btn sm ghost" data-act="unitmove" data-id="' + u.id + '" data-d="up">▲</button><button class="btn sm ghost" data-act="unitmove" data-id="' + u.id + '" data-d="down">▼</button>' +
-        '<button class="btn sm ghost" data-act="unitcopy" data-id="' + u.id + '">نسخ إلى مرحلة</button><button class="btn sm danger" data-act="unitdel" data-id="' + u.id + '">حذف</button><button class="btn sm gold" data-act="lessonnew" data-id="' + u.id + '">+ درس</button></div>';
-      u.lessons.forEach(function (l) {
-        h += '<div class="lrow"><span>' + esc(l.title) + '</span><span class="badge ' + (l.status === 'published' ? 'pub">منشور' : 'draft">مسودة') + '</span><span class="sp"></span><button class="btn sm" data-act="lessonedit" data-id="' + l.id + '">تعديل</button><button class="btn sm ghost" data-act="lessonmove" data-id="' + l.id + '" data-d="up">▲</button><button class="btn sm ghost" data-act="lessonmove" data-id="' + l.id + '" data-d="down">▼</button><button class="btn sm danger" data-act="lessondel" data-id="' + l.id + '">حذف</button></div>';
-      });
-      h += '</section>';
-    });
-    V().innerHTML = h;
-  });
-}
-function findUnit(id) { return A.data.units.filter(function (u) { return u.id === id; })[0]; }
-function findLesson(id) { var r = null; A.data.units.forEach(function (u) { u.lessons.forEach(function (l) { if (l.id === id) r = l; }); }); return r; }
 var STAT = [['draft', 'مسودة (مخفية عن الطلاب)'], ['published', 'منشورة']];
-function unitForm(u) {
-  var prereq = [['', 'بلا متطلب']].concat(A.data.units.filter(function (x) { return !u || x.id !== u.id; }).map(function (x) { return [x.id, x.title]; }));
-  return formModal(u ? 'تعديل الوحدة' : 'وحدة جديدة', [
-    { k: 'title', l: 'عنوان الوحدة' }, { k: 'description', l: 'وصف مختصر', t: 'textarea' }, { k: 'status', l: 'الحالة', t: 'select', o: STAT },
-    { k: 'publishAt', l: 'موعد النشر (اختياري)', t: 'datetime-local' }, { k: 'hideAt', l: 'موعد الإخفاء (اختياري)', t: 'datetime-local' },
-    { k: 'prereqUnitId', l: 'المتطلب السابق (يُحفظ الآن ويُفعَّل مع نظام التقدم)', t: 'select', o: prereq }
-  ], u ? { title: u.title, description: u.description, status: u.status, publishAt: toLocal(u.publishAt), hideAt: toLocal(u.hideAt), prereqUnitId: u.prereqUnitId } : { status: 'draft' });
-}
-function lessonForm(l) {
-  return formModal(l ? 'تعديل الدرس' : 'درس جديد', [
-    { k: 'title', l: 'عنوان الدرس' }, { k: 'body', l: 'نص الدرس', t: 'textarea' }, { k: 'status', l: 'الحالة', t: 'select', o: STAT },
-    { k: 'publishAt', l: 'موعد النشر (اختياري)', t: 'datetime-local' }, { k: 'hideAt', l: 'موعد الإخفاء (اختياري)', t: 'datetime-local' }
-  ], l ? { title: l.title, body: l.body, status: l.status, publishAt: toLocal(l.publishAt), hideAt: toLocal(l.hideAt) } : { status: 'draft' });
-}
 function admStudents() {
   var f = A.sf = A.sf || { gradeId: '', status: '', q: '' };
   run(function () { return call('admin.students', f); }).then(function (d) {
@@ -598,13 +549,8 @@ function admSettings() {
     V().innerHTML = '<div class="card">' + sel('s_reg', 'تسجيل الطلاب الجدد', [['1', 'مفتوح'], ['0', 'مغلق']], s.registrationOpen) +
       sel('s_pol', 'سياسة تغيير الصف', [['disabled', 'غير مسموح'], ['approval', 'بموافقة المعلم'], ['free', 'مسموح مباشرة']], s.gradeChangePolicy) +
       sel('s_prog', 'سياسة التقدم عند تغيير الصف (تُسجَّل الآن وتُطبَّق مع نظام التقدم)', [['keep', 'نقل/إبقاء التقدم'], ['new', 'بدء مسار جديد']], s.progressPolicy) +
-      '<label class="fld"><span>بريد المعلم</span><input id="s_mail" value="' + esc(s.teacherEmail) + '"></label><button class="btn" data-act="savesettings">حفظ</button></div>';
-  });
-}
-function admPreview() {
-  run(function () { return call('admin.preview', { gradeId: A.grade }); }).then(function (d) {
-    if (!d) return;
-    V().innerHTML = '<div class="card row"><b>معاينة عرض الطالب لمرحلة:</b>' + gradeSelect('ag', A.grade) + '</div><h2>' + esc(d.gradeName) + '</h2>' + courseHtml(d);
+      '<label class="fld"><span>بريد المعلم</span><input id="s_mail" value="' + esc(s.teacherEmail) + '"></label><button class="btn" data-act="savesettings">حفظ</button></div>' +
+      '<div class="card"><h3>🧹 تنظيف قاعدة البيانات</h3><p class="muted">كل ما تحذفه من التطبيق يُمسح من الجداول فورًا. هذا الزر يمسح أيضًا أي بقايا قديمة محذوفة سابقًا (صفوف معلَّمة «محذوف» وما يتبعها). كما يحذف من ملف Sheets تبويبات الميزات المحذوفة (الخريطة، المقرر، التحدي، المتجر، البطاقات، الشهادات). يصغّر الملف فتصير القراءة أسرع. ننصح بنسخة احتياطية من ملف Google Sheets أولًا.</p><button class="btn danger" data-act="dbpurge">امسح المحذوفات نهائيًا</button></div>';
   });
 }
 
@@ -1133,68 +1079,6 @@ function admGami() {
 }
 
 /* ---------------- v0.8: الشهادات ---------------- */
-var CC = { cfg: null, defaults: null, assets: {}, badges: [], grade: null, list: [], students: [], pick: {} };
-function certDate(at) { try { return new Date(at).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Africa/Cairo' }); } catch (e) { return String(at).slice(0, 10); } }
-function certFill(t, c, cfg) {
-  var m = { student: c.studentName, date: certDate(c.at), level: c.level, achievement: c.achievement, teacher: cfg.teacherName, grade: c.gradeName };
-  return esc(String(t || '').replace(/\{(\w+)\}/g, function (x, k) { return m[k] !== undefined ? m[k] : x; }));
-}
-function certHtml(v) {
-  var c = v.cert, cfg = v.config, A_ = v.assets || {}, st = '--p:' + cfg.primary + ';--a:' + cfg.accent + ';--bg:' + cfg.bg + ';font-family:\'' + cfg.font + '\',serif';
-  var orn = cfg.ornaments ? '<b class="o o1">❖</b><b class="o o2">❖</b><b class="o o3">❖</b><b class="o o4">❖</b>' : '';
-  return '<div class="certwrap"><div class="cert t-' + esc(cfg.template) + '" style="' + esc(st) + '"><div class="cframe"></div>' + orn +
-    '<div class="chead">' + (cfg.showLogo && A_.logo ? '<img src="' + esc(A_.logo) + '" alt="">' : '') + '<span>' + esc(cfg.platform) + '</span></div>' +
-    '<h1>' + certFill(cfg.title, c, cfg) + '</h1><p class="cl">' + certFill(cfg.lead, c, cfg) + '</p><div class="cname">' + esc(c.studentName) + '</div><p class="cb">' + certFill(cfg.body, c, cfg) + '</p>' + (cfg.closing ? '<p class="cl">' + certFill(cfg.closing, c, cfg) + '</p>' : '') +
-    '<div class="cfoot"><div>' + esc(cfg.dateLabel) + '<br><b>' + esc(certDate(c.at)) + '</b></div>' + (cfg.showTeacher && A_.teacher ? '<img class="cph" src="' + esc(A_.teacher) + '" alt="">' : '<div></div>') + '<div>' + (cfg.showSign && A_.sign ? '<img class="csg" src="' + esc(A_.sign) + '" alt=""><br>' : '') + esc(cfg.signLabel) + '<br><b>' + esc(cfg.teacherName) + '</b></div></div>' +
-    '<small class="cser">رقم الشهادة: ' + esc(c.serial) + '</small></div></div>';
-}
-function openCert(v) {
-  var old = document.getElementById('certov'); if (old) old.remove();
-  var ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'certov';
-  ov.innerHTML = '<div class="modal" style="max-width:940px">' + certHtml(v) + '<div class="row noprint" style="margin-top:12px"><button class="btn gold" data-act="certprint">🖨️ طباعة / حفظ PDF</button><button class="btn ghost" data-act="certclose">إغلاق</button></div><p class="muted noprint">لحفظ PDF اختر «حفظ كـ PDF» من نافذة الطباعة، واجعل الاتجاه أفقيًا إن لم يُضبط تلقائيًا.</p></div>';
-  document.body.appendChild(ov);
-}
-function stuCerts() {
-  run(function () { return call('certs.mine'); }).then(function (l) {
-    if (!l) return;
-    document.getElementById('view').innerHTML = '<div class="card"><h2>🎓 شهاداتي</h2>' + (l.length ? l.map(function (c) { return '<div class="lrow"><div class="sp"><b>' + esc(c.title) + '</b><br><span class="muted">' + esc(c.achievement) + ' · ' + esc(certDate(c.at)) + '</span></div><button class="btn sm" data-act="certopen" data-id="' + esc(c.id) + '">عرض / طباعة</button></div>'; }).join('') : '<div class="empty">لا شهادات بعد. استمر في التقدم وستصلك شهادتك عند استيفاء الشروط.</div>') + '</div>';
-  });
-}
-function ccGet(p) { var o = CC.cfg; p.split('.').forEach(function (k) { o = o[k]; }); return o; }
-function ccCollect() {
-  document.querySelectorAll('[data-cp]').forEach(function (el) { var ks = el.dataset.cp.split('.'), o = CC.cfg; ks.slice(0, -1).forEach(function (k) { o = o[k]; }); var last = ks[ks.length - 1], v = el.type === 'checkbox' ? el.checked : el.value; if (last === 'n') v = Number(v) || 1; o[last] = v; });
-}
-function ccSample() { return { cert: { studentName: 'اسم الطالب هنا', achievement: 'لقب النحوي البارع', level: 'نحوي بارع', serial: 'ABCD-1234', at: new Date().toISOString(), gradeName: 'الصف' }, config: CC.cfg, assets: CC.assets }; }
-function ccPreview() { var el = document.getElementById('ccprev'); if (el) el.innerHTML = certHtml(ccSample()); }
-function cin(p, type, w) { return '<input data-cp="' + p + '" type="' + (type || 'text') + '" value="' + esc(ccGet(p)) + '"' + (w ? ' style="width:' + w + '"' : '') + '>'; }
-function cchk(p, l) { return '<label class="row"><input type="checkbox" style="width:auto" data-cp="' + p + '"' + (ccGet(p) ? ' checked' : '') + '> ' + l + '</label>'; }
-function renderCerts() {
-  var C = CC.cfg, h = '<div class="card"><h3>تصميم الشهادة</h3><div class="row"><label class="fld"><span>القالب</span><select data-cp="template">' + [['classic', 'كلاسيكي ذهبي'], ['modern', 'عصري'], ['green', 'أخضر زخرفي']].map(function (o) { return '<option value="' + o[0] + '"' + (C.template === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label><label class="fld"><span>الخط</span><select data-cp="font">' + ['Amiri', 'Cairo', 'Tajawal'].map(function (f) { return '<option' + (C.font === f ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></label>' +
-    '<label class="fld"><span>اللون الأساسي</span>' + cin('primary', 'color', '60px') + '</label><label class="fld"><span>لون الزخرفة</span>' + cin('accent', 'color', '60px') + '</label><label class="fld"><span>الخلفية</span>' + cin('bg', 'color', '60px') + '</label></div>' +
-    '<div class="row">' + cchk('ornaments', 'زخارف') + cchk('showLogo', 'الشعار') + cchk('showTeacher', 'صورة المعلم') + cchk('showSign', 'التوقيع') + '</div>' +
-    ['title|عنوان الشهادة', 'platform|اسم المنصة', 'teacherName|اسم المعلم', 'lead|المقدمة (تقبل {teacher})', 'body|النص (تقبل {achievement} {level} {student} {grade})', 'closing|الخاتمة', 'dateLabel|عنوان التاريخ', 'signLabel|عنوان التوقيع'].map(function (x) { var p = x.split('|'); return '<label class="fld"><span>' + p[1] + '</span>' + cin(p[0]) + '</label>'; }).join('') +
-    '<div class="row">' + [['logo', 'الشعار'], ['teacher', 'صورة المعلم'], ['sign', 'التوقيع']].map(function (a) { return '<div class="fld"><span>' + a[1] + '</span>' + (CC.assets[a[0]] ? '<img src="' + esc(CC.assets[a[0]]) + '" style="height:50px;display:block;margin-bottom:4px"><button class="btn sm danger" data-act="certimgdel" data-id="' + a[0] + '">إزالة</button>' : '') + '<input type="file" accept="image/png,image/jpeg,image/webp" data-chg="certimg" data-id="' + a[0] + '"></div>'; }).join('') + '</div><p class="muted">تُصغَّر الصور تلقائيًا. الشعار والتوقيع الأفضل PNG بخلفية شفافة.</p></div>';
-  h += '<div class="card"><h3>معاينة فورية</h3><div id="ccprev"></div></div>';
-  h += '<div class="card"><h3>قواعد الإصدار</h3><p class="muted">القاعدة التلقائية تُصدر الشهادة مرة واحدة لكل طالب عند استيفاء الشرط.</p>' + C.rules.map(function (r, i) {
-    var P = 'rules.' + i + '.';
-    return '<div class="pos"><div class="row">' + cin(P + 'name', 'text', '170px') + '<select data-cp="' + P + 'trigger" data-chg="ccrerender">' + [['cup', 'عند نيل الكأس'], ['level', 'عند بلوغ مستوى'], ['badge', 'عند نيل شارة'], ['manual', 'يدوي']].map(function (o) { return '<option value="' + o[0] + '"' + (r.trigger === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-      (r.trigger === 'level' ? 'رقم المستوى ' + cin(P + 'n', 'number', '70px') : '') + (r.trigger === 'badge' ? '<select data-cp="' + P + 'badgeId">' + CC.badges.map(function (b) { return '<option value="' + esc(b.id) + '"' + (r.badgeId === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') + '</select>' : '') +
-      (r.trigger !== 'manual' ? cchk(P + 'auto', 'تلقائي') : '') + '<button class="btn sm danger" data-act="ccdel" data-i="' + i + '">حذف</button></div><label class="fld"><span>نص الإنجاز (يدخل في {achievement})</span>' + cin(P + 'achievement') + '</label></div>';
-  }).join('') + '<button class="btn sm ghost" data-act="ccadd">+ قاعدة</button></div>';
-  h += '<div class="card row"><button class="btn gold" data-act="ccsave">حفظ التصميم والقواعد</button><button class="btn ghost" data-act="ccreset">استعادة الافتراضي (دون حفظ)</button></div>';
-  var rule = C.rules.filter(function (r) { return r.id === CC.rule; })[0] || C.rules[0]; CC.rule = rule ? rule.id : '';
-  h += '<div class="card"><h3>إصدار الشهادات</h3><div class="row">' + gradeSelect('ccg', CC.grade).replace('data-chg="ccg"', 'data-chg="ccgrade"') + '<select data-chg="ccrule">' + C.rules.map(function (r) { return '<option value="' + esc(r.id) + '"' + (r.id === CC.rule ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select></div>';
-  if (rule && rule.trigger === 'manual') h += '<div class="fld"><span>اختر الطلاب</span><div class="scroll" style="max-height:180px">' + CC.students.map(function (s) { return '<label class="row"><input type="checkbox" style="width:auto" data-chg="ccpick" data-id="' + esc(s.id) + '"' + (CC.pick[s.id] ? ' checked' : '') + '> ' + esc(s.name) + '</label>'; }).join('') + '</div></div><label class="fld"><span>نص الإنجاز لهذه الدفعة (اختياري)</span><input id="ccach" placeholder="' + esc(rule.achievement) + '"></label>';
-  h += '<button class="btn" data-act="ccissue">' + (rule && rule.trigger === 'manual' ? 'إصدار للمحدَّدين' : 'إصدار للمستحقين الآن') + '</button></div>';
-  h += '<div class="card"><h3>الشهادات الصادرة (' + CC.list.length + ')</h3>' + (CC.list.length ? '<div class="scroll"><table class="t"><tr><th>الطالب</th><th>الشهادة</th><th>الإنجاز</th><th>التاريخ</th><th>الرقم</th><th></th></tr>' + CC.list.map(function (c) { return '<tr><td>' + esc(c.studentName) + '</td><td>' + esc(c.title) + '</td><td>' + esc(c.achievement) + '</td><td>' + esc(certDate(c.at)) + '</td><td>' + esc(c.serial) + '</td><td><button class="btn sm" data-act="ccview" data-id="' + esc(c.id) + '">عرض</button> <button class="btn sm danger" data-act="ccrev" data-id="' + esc(c.id) + '">سحب</button></td></tr>'; }).join('') + '</table></div>' : '<div class="empty">لا شهادات صادرة بعد.</div>') + '</div>';
-  V().innerHTML = h; ccPreview();
-}
-function admCerts() {
-  CC.grade = CC.grade || A.grade;
-  Promise.all([run(function () { return call('admin.cert.get'); }), run(function () { return call('admin.gami.get'); }), run(function () { return call('admin.cert.list', { gradeId: CC.grade }); }), run(function () { return call('admin.students', { gradeId: CC.grade, status: 'active' }); })]).then(function (a) {
-    if (!a[0] || !a[1]) return; CC.cfg = a[0].config; CC.defaults = a[0].defaults; CC.assets = a[0].assets || {}; CC.badges = a[1].config.badges; CC.list = a[2] || []; CC.students = (a[3] && a[3].students) || []; CC.pick = {}; renderCerts();
-  });
-}
 function imgToData(file, maxPx, type) {
   return new Promise(function (res, rej) {
     var img = new Image(), u = URL.createObjectURL(file);
@@ -1214,66 +1098,7 @@ function imgToData(file, maxPx, type) {
 }
 
 /* ---------------- v0.9: خريطة احتراف النحو ---------------- */
-var MP = { data: null, grade: null, paths: [], opts: { tables: [], exams: [] }, prog: null, edit: null, node: null };
-var MP_ICON = { complete: '✅', progress: '◐', available: '🔓', locked: '🔒', info: '📖' }, MP_LBL = { complete: 'مكتمل', progress: 'جارٍ', available: 'متاح', locked: 'مقفل', info: 'للاطلاع' };
-function stuMap() {
-  run(function () { return call('map.get'); }).then(function (d) {
-    if (!d) return; MP.data = d;
-    var h = '<div class="card"><h2>🗺️ خريطة احتراف النحو</h2><p class="muted">رحلتك من الأساسيات إلى الإتقان. اضغط على أي موضوع متاح لترى ما فيه.</p>' + bar(d.percent, d.percent + '%') + '<p><b>' + d.percent + '%</b> من رحلتك مكتمل</p></div>';
-    if (!d.paths.length) h += '<div class="card"><div class="empty">لم يضف المعلم مسارات بعد.</div></div>';
-    d.paths.forEach(function (p, pi) {
-      h += '<div class="card mpath"><h3>' + esc(p.title) + '</h3>' + (p.description ? '<p class="muted">' + esc(p.description) + '</p>' : '') + bar(p.percent, p.percent + '%') + '<p class="muted">' + p.completed + ' من ' + p.total + ' موضوعًا مكتمل · ' + p.percent + '%</p><div class="journey">';
-      var stage = null;
-      p.nodes.forEach(function (n, ni) {
-        if (n.stage && n.stage !== stage) { stage = n.stage; h += '<div class="stage">' + esc(stage) + '</div>'; }
-        h += '<button class="node ' + n.state + '" data-act="mapnode" data-p="' + pi + '" data-n="' + ni + '"><span class="dot">' + MP_ICON[n.state] + '</span><span class="nt"><b>' + esc(n.title) + '</b><small>' + MP_LBL[n.state] + (n.required ? ' · ' + n.done + '/' + n.required : '') + (n.state === 'locked' ? ' — ' + esc(n.lockReason) : '') + '</small></span>' + (n.required && n.state !== 'locked' ? '<span class="mini">' + bar(n.percent, n.percent + '%') + '</span>' : '') + '</button>';
-      });
-      h += '</div></div>';
-    });
-    document.getElementById('view').innerHTML = h;
-  });
-}
-function mapNodeModal(n) {
-  var h = '<h3>' + MP_ICON[n.state] + ' ' + esc(n.title) + '</h3>' + (n.description ? '<p>' + esc(n.description) + '</p>' : '');
-  if (n.state === 'locked') h += '<div class="warn">🔒 هذا الموضوع مقفل. ' + esc(n.lockReason) + '.</div>';
-  else if (!n.items.length) h += '<div class="empty">لا محتوى مرتبطًا بعد.</div>';
-  else h += n.items.map(function (i) {
-    return '<div class="lrow"><span>' + (i.kind === 'table' ? '📋' : '📝') + '</span><div class="sp"><b>' + esc(i.title) + '</b><br><span class="muted">' + (i.kind === 'table' ? 'جدول' : 'اختبار') + (i.required ? '' : ' · اختياري') + '</span></div>' + (i.done ? '<span class="badge pub">تم ✓</span>' : '') + '<button class="btn sm" data-act="mapopen" data-k="' + i.kind + '" data-id="' + esc(i.id) + '">' + (i.kind === 'table' ? 'افتح الجدول' : 'افتح الاختبار') + '</button></div>';
-  }).join('');
-  var ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'mpov';
-  ov.innerHTML = '<div class="modal">' + h + '<div class="row" style="margin-top:12px"><button class="btn ghost" data-act="mapclose">إغلاق</button></div></div>';
-  document.body.appendChild(ov);
-}
 /* المعلم */
-function admMap() {
-  MP.grade = MP.grade || A.grade;
-  Promise.all([run(function () { return call('admin.map.get', { gradeId: MP.grade }); }), run(function () { return call('admin.map.options', { gradeId: MP.grade }); }), run(function () { return call('admin.map.progress', { gradeId: MP.grade }); })]).then(function (a) {
-    if (!a[0]) return; MP.paths = a[0]; MP.opts = a[1] || MP.opts; MP.prog = a[2]; renderMap();
-  });
-}
-function renderMap() {
-  var h = '<div class="card row"><h3>خريطة التعلم</h3><span class="sp"></span>' + gradeSelect('mpg', MP.grade).replace('data-chg="mpg"', 'data-chg="mpgrade"') + '<button class="btn gold" data-act="mppnew">+ مسار جديد</button></div><p class="muted">أنشئ مسارات، وقسّم كل مسار إلى موضوعات مجمّعة في مراحل، واربط بكل موضوع جداول واختبارات. «قفل بالموضوع السابق» يمنع الطالب من الموضوع حتى يُتم ما قبله، ويُفرض على الجداول والاختبارات المرتبطة نفسها.</p>';
-  if (!MP.paths.length) h += '<div class="card"><div class="empty">لا مسارات لهذه المرحلة.</div></div>';
-  MP.paths.forEach(function (p, pi) {
-    h += '<div class="card"><div class="row"><h3 class="sp">' + esc(p.title) + ' <span class="badge ' + (p.status === 'published' ? 'pub">منشور' : 'draft">مسودة') + '</span></h3><button class="btn sm ghost" data-act="mppmove" data-id="' + p.id + '" data-d="up">▲</button><button class="btn sm ghost" data-act="mppmove" data-id="' + p.id + '" data-d="down">▼</button><button class="btn sm ghost" data-act="mppedit" data-i="' + pi + '">تعديل</button><button class="btn sm danger" data-act="mppdel" data-id="' + p.id + '">حذف</button></div>' + (p.description ? '<p class="muted">' + esc(p.description) + '</p>' : '');
-    p.nodes.forEach(function (n) {
-      var pr = MP.prog && MP.prog.nodes[n.id], t = MP.prog ? MP.prog.students : 0;
-      h += '<div class="lrow"><span>' + (n.lock === 'prev' ? '🔒' : '🔓') + '</span><div class="sp"><b>' + esc(n.title) + '</b>' + (n.stage ? ' <span class="badge">' + esc(n.stage) + '</span>' : '') + '<br><span class="muted">' + (n.links.length ? n.links.map(function (l) { return (l.kind === 'table' ? '📋 ' : '📝 ') + esc(l.title) + (l.required ? '' : ' (اختياري)') + (l.missing ? ' ⚠️' : ''); }).join(' · ') : 'لا عناصر مرتبطة') + '</span>' + (pr ? '<br><span class="muted">أتمّه ' + pr.complete + ' من ' + t + ' · جارٍ ' + pr.progress + '</span>' : '') + '</div><button class="btn sm ghost" data-act="mpnmove" data-id="' + n.id + '" data-d="up">▲</button><button class="btn sm ghost" data-act="mpnmove" data-id="' + n.id + '" data-d="down">▼</button><button class="btn sm" data-act="mpnedit" data-p="' + pi + '" data-id="' + n.id + '">تعديل</button><button class="btn sm danger" data-act="mpndel" data-id="' + n.id + '">حذف</button></div>';
-    });
-    h += '<button class="btn sm gold" data-act="mpnnew" data-p="' + pi + '" style="margin-top:8px">+ موضوع</button></div>';
-  });
-  V().innerHTML = h;
-}
-function mpEditHtml() {
-  var N = MP.node, used = {}; N.links.forEach(function (l) { used[l.kind + ':' + l.refId] = 1; });
-  var opts = '<optgroup label="جداول">' + MP.opts.tables.filter(function (t) { return !used['table:' + t.id]; }).map(function (t) { return '<option value="table:' + esc(t.id) + '">' + esc(t.title) + (t.draft ? ' (مسودة)' : '') + '</option>'; }).join('') + '</optgroup><optgroup label="اختبارات">' + MP.opts.exams.filter(function (t) { return !used['exam:' + t.id]; }).map(function (t) { return '<option value="exam:' + esc(t.id) + '">' + esc(t.title) + (t.draft ? ' (مسودة)' : '') + '</option>'; }).join('') + '</optgroup>';
-  return '<div class="modal" style="max-width:620px"><h3>' + (N.id ? 'تعديل موضوع' : 'موضوع جديد') + '</h3><label class="fld"><span>العنوان</span><input id="mpt" value="' + esc(N.title) + '"></label><label class="fld"><span>الوصف</span><textarea id="mpd" rows="2">' + esc(N.description) + '</textarea></label><div class="row"><label class="fld"><span>المرحلة / المستوى (للتجميع)</span><input id="mps" value="' + esc(N.stage) + '" placeholder="مثال: الأساسيات"></label><label class="fld"><span>القفل</span><select id="mpl"><option value="none"' + (N.lock === 'none' ? ' selected' : '') + '>متاح دائمًا</option><option value="prev"' + (N.lock === 'prev' ? ' selected' : '') + '>مقفل حتى إتمام الموضوع السابق</option></select></label></div>' +
-    '<h4>العناصر المرتبطة</h4>' + (N.links.length ? N.links.map(function (l, i) { return '<div class="lrow"><span>' + (l.kind === 'table' ? '📋' : '📝') + '</span><span class="sp">' + esc(l.title) + '</span><label class="row"><input type="checkbox" style="width:auto" data-act="mplreq" data-i="' + i + '"' + (l.required ? ' checked' : '') + '> إلزامي</label><button class="btn sm danger" data-act="mpldel" data-i="' + i + '">×</button></div>'; }).join('') : '<div class="empty">لا عناصر.</div>') +
-    '<div class="row"><select id="mpadd" class="sp">' + opts + '</select><button class="btn sm" data-act="mpladd">+ إضافة</button></div>' +
-    '<div class="row" style="margin-top:12px"><button class="btn gold" data-act="mpnsave">حفظ الموضوع</button><button class="btn ghost" data-act="mpnclose">إلغاء</button></div></div>';
-}
-function mpNodeSync() { var N = MP.node; if (!N || !document.getElementById('mpt')) return; N.title = document.getElementById('mpt').value; N.description = document.getElementById('mpd').value; N.stage = document.getElementById('mps').value; N.lock = document.getElementById('mpl').value; }
-function mpNodeShow() { var ov = document.getElementById('mnov'); if (!ov) { ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'mnov'; document.body.appendChild(ov); } ov.innerHTML = mpEditHtml(); }
 
 var TPL_CSV = [['الكلمة', 'الوظيفة النحوية', 'علامة الإعراب'], ['(مثال - احذفه) محمد', 'فاعل', 'الضمة'], ['(مثال - احذفه) كتابًا', 'مفعول به', 'الفتحة']];
 var TPL_JSON = { format: 'ehtiraf-nahw-tables', version: 1, tables: [{ title: '(مثال - احذفه) جدول الفاعل', kind: 'table', description: 'اختياري', columns: ['الكلمة', 'الوظيفة النحوية', 'علامة الإعراب'], rows: [['محمد', 'فاعل', 'الضمة'], ['علي', 'فاعل', 'الضمة']] }] };
@@ -1562,34 +1387,13 @@ var acts = {
   tlogin: function () { var p = document.getElementById('pn').value; run(function () { return call('auth.teacherLogin', { pin: p }); }).then(function (r) { if (!r) return; S.token = r.token; S.role = 'teacher'; save(); start(); }); },
   logout: function () { call('auth.logout').catch(function () { }).then(function () { S.token = null; save(); welcome('code'); }); },
   stab: function (d) { ST.tab = d.t; renderStudent(); },
-  lesson: function (d) {
-    run(function () { return call('lesson.get', { id: d.id }); }).then(function (l) { if (l) V().innerHTML = '<div class="card"><button class="btn ghost sm" data-act="back">← رجوع</button><h2>' + esc(l.title) + '</h2><div class="body">' + esc(l.body) + '</div></div>'; });
-  },
   back: function () { if (S.role === 'teacher') renderAdmin(); else renderStudent(); },
   gradereq: function () {
     var g = document.getElementById('ng').value;
     run(function () { return call('grade.request', { gradeId: g }); }).then(function (r) { if (!r) return; toast(r.applied ? 'تم الانتقال إلى صفك الجديد' : 'تم إرسال الطلب للمعلم'); start(); });
   },
   atab: function (d) { A.tab = d.t; renderAdmin(); },
-  unitnew: function () { unitForm(null).then(function (v) { if (v) saveUnit(null, v); }); },
-  unitedit: function (d) { var u = findUnit(d.id); unitForm(u).then(function (v) { if (v) saveUnit(u, v); }); },
-  unitmove: function (d) { run(function () { return call('admin.unit.move', { id: d.id, dir: d.d }); }).then(admCourses); },
-  unitcopy: function (d) {
-    formModal('نسخ الوحدة إلى مرحلة', [{ k: 'g', l: 'المرحلة الهدف', t: 'select', o: S.grades.map(function (g) { return [g.id, g.name]; }) }], { g: A.grade }, 'تُنسخ الوحدة ودروسها كمسودة مستقلة قابلة للتعديل.', 'انسخ').then(function (v) {
-      if (v) run(function () { return call('admin.unit.copy', { id: d.id, toGradeId: v.g }); }).then(function (r) { if (r) { toast('تم النسخ كمسودة'); admCourses(); } });
-    });
-  },
-  unitdel: function (d) {
-    run(function () { return call('admin.unit.delete', { id: d.id }); }).then(function (r) {
-      if (!r) return;
-      if (r.needsConfirm) formModal('تأكيد الحذف', [], {}, 'تحتوي الوحدة على ' + r.lessons + ' درس/دروس وسيُحذف معها. هل تريد المتابعة؟', 'حذف').then(function (ok) { if (ok) run(function () { return call('admin.unit.delete', { id: d.id, confirm: true }); }).then(admCourses); });
-      else admCourses();
-    });
-  },
-  lessonnew: function (d) { lessonForm(null).then(function (v) { if (v) run(function () { return call('admin.lesson.save', { unitId: d.id, title: v.title, body: v.body, status: v.status, publishAt: fromLocal(v.publishAt), hideAt: fromLocal(v.hideAt) }); }).then(function (r) { if (r) admCourses(); }); }); },
-  lessonedit: function (d) { var l = findLesson(d.id); lessonForm(l).then(function (v) { if (v) run(function () { return call('admin.lesson.save', { id: l.id, title: v.title, body: v.body, status: v.status, publishAt: fromLocal(v.publishAt), hideAt: fromLocal(v.hideAt) }); }).then(function (r) { if (r) admCourses(); }); }); },
-  lessonmove: function (d) { run(function () { return call('admin.lesson.move', { id: d.id, dir: d.d }); }).then(admCourses); },
-  lessondel: function (d) { formModal('حذف الدرس', [], {}, 'سيُخفى الدرس نهائيًا عن الطلاب. متابعة؟', 'حذف').then(function (ok) { if (ok) run(function () { return call('admin.lesson.delete', { id: d.id }); }).then(admCourses); }); },
+  dbpurge: function () { formModal('تنظيف قاعدة البيانات', [], {}, 'سيُمسح نهائيًا كل ما حُذف سابقًا مع ما يتبعه (نتائج الاختبارات المحذوفة وروابطها). لا يمكن التراجع. هل أخذت نسخة احتياطية؟', 'امسح').then(function (ok) { if (ok) run(function () { return call('admin.db.purge'); }).then(function (r) { if (r) toast('تم مسح ' + r.removed + ' صفًا' + (r.droppedSheets ? ' وحذف ' + r.droppedSheets + ' تبويبًا قديمًا' : '')); }); }); },
   sfilter: function () { A.sf = { gradeId: document.getElementById('sg').value, status: document.getElementById('ss').value, q: document.getElementById('sq').value }; admStudents(); },
   sreset: function (d) { run(function () { return call('admin.student.resetCode', { id: d.id }); }).then(function (r) { if (r) formModal('رمز الدخول الجديد', [], {}, 'سلّم هذا الرمز للطالب الآن، فلن يظهر مرة أخرى: ' + r.code, 'تم'); }); },
   sstatus: function (d) { run(function () { return call('admin.student.setStatus', { id: d.id, status: d.s }); }).then(admStudents); },
@@ -1731,52 +1535,8 @@ var acts = {
     gmCollect(); var c = JSON.parse(JSON.stringify(GM.cfg)); c.honorVisible = GM.cfg.honorVisible === true || GM.cfg.honorVisible === '1' ? '1' : '0';
     run(function () { return call('admin.gami.set', { config: c }); }).then(function (r) { if (r) { GM.cfg = r.config; toast('حُفظت الإعدادات'); admGami(); } });
   },
-  certopen: function (d) { run(function () { return call('cert.get', { id: d.id }); }).then(function (v) { if (v) openCert(v); }); },
-  ccview: function (d) { run(function () { return call('admin.cert.one', { id: d.id }); }).then(function (v) { if (v) openCert(v); }); },
-  certclose: function () { var o = document.getElementById('certov'); if (o) o.remove(); },
-  certprint: function () {
-    document.body.classList.add('cprint');
-    var done = function () { document.body.classList.remove('cprint'); window.removeEventListener('afterprint', done); };
-    window.addEventListener('afterprint', done); setTimeout(done, 60000);
-    try { window.print(); } catch (e) { done(); toast('تعذرت الطباعة من هذا المتصفح', true); }
-  },
-  ccadd: function () { ccCollect(); CC.cfg.rules.push({ id: '', name: 'قاعدة جديدة', achievement: 'التميز', trigger: 'manual', n: 0, badgeId: '', auto: false }); renderCerts(); },
-  ccdel: function (d) { ccCollect(); CC.cfg.rules.splice(Number(d.i), 1); renderCerts(); },
-  ccreset: function () { CC.cfg = JSON.parse(JSON.stringify(CC.defaults)); renderCerts(); toast('عُرض الافتراضي. اضغط «حفظ» لاعتماده.'); },
-  ccsave: function () {
-    ccCollect(); CC.cfg.rules.forEach(function (r) { if (r.trigger === 'badge' && !r.badgeId && CC.badges[0]) r.badgeId = CC.badges[0].id; });
-    run(function () { return call('admin.cert.set', { config: CC.cfg }); }).then(function (r) { if (r) { CC.cfg = r.config; toast('حُفظ التصميم والقواعد'); renderCerts(); } });
-  },
-  ccissue: function () {
-    ccCollect(); var rule = CC.rule, ids = Object.keys(CC.pick).filter(function (k) { return CC.pick[k]; }), a = document.getElementById('ccach');
-    var p = { ruleId: rule, gradeId: CC.grade }; if (ids.length) p.studentIds = ids; if (a && a.value.trim()) p.achievement = a.value.trim();
-    run(function () { return call('admin.cert.issue', p); }).then(function (r) { if (r) { toast('أُصدرت ' + r.issued + ' شهادة' + (r.alreadyHad ? ' (لدى ' + r.alreadyHad + ' شهادة سابقة)' : '')); admCerts(); } });
-  },
-  ccrev: function (d) { if (!confirm('سحب هذه الشهادة؟ لن تظهر للطالب.')) return; run(function () { return call('admin.cert.revoke', { id: d.id }); }).then(function (r) { if (r) admCerts(); }); },
-  certimgdel: function (d) { run(function () { return call('admin.cert.asset', { id: d.id, data: null }); }).then(function (r) { if (r) { delete CC.assets[d.id]; ccCollect(); renderCerts(); } }); },
-  mapnode: function (d) { mapNodeModal(MP.data.paths[+d.p].nodes[+d.n]); },
   mapclose: function () { var o = document.getElementById('mpov'); if (o) o.remove(); },
   mapopen: function (d) { var o = document.getElementById('mpov'); if (o) o.remove(); if (d.k === 'table') acts.tbl({ id: d.id }); else exInfo(d.id); },
-  mppnew: function () { formModal('مسار جديد', [{ k: 'title', l: 'عنوان المسار' }, { k: 'description', l: 'الوصف (اختياري)' }, { k: 'status', l: 'الحالة', t: 'select', o: [['published', 'منشور'], ['draft', 'مسودة']] }], { status: 'published' }).then(function (v) { if (!v) return; run(function () { return call('admin.map.path.save', { gradeId: MP.grade, title: v.title, description: v.description, status: v.status }); }).then(function (r) { if (r) admMap(); }); }); },
-  mppedit: function (d) { var p = MP.paths[+d.i]; formModal('تعديل المسار', [{ k: 'title', l: 'عنوان المسار' }, { k: 'description', l: 'الوصف' }, { k: 'status', l: 'الحالة', t: 'select', o: [['published', 'منشور'], ['draft', 'مسودة']] }], { title: p.title, description: p.description, status: p.status }).then(function (v) { if (!v) return; run(function () { return call('admin.map.path.save', { id: p.id, gradeId: MP.grade, title: v.title, description: v.description, status: v.status }); }).then(function (r) { if (r) admMap(); }); }); },
-  mppdel: function (d) { if (!confirm('حذف المسار وكل مواضيعه؟')) return; run(function () { return call('admin.map.path.delete', { id: d.id }); }).then(function (r) { if (r) admMap(); }); },
-  mppmove: function (d) { run(function () { return call('admin.map.path.move', { id: d.id, dir: d.d }); }).then(function () { admMap(); }); },
-  mpnnew: function (d) { MP.node = { id: '', pathId: MP.paths[+d.p].id, title: '', description: '', stage: '', lock: 'none', links: [] }; mpNodeShow(); },
-  mpnedit: function (d) { var n = MP.paths[+d.p].nodes.filter(function (x) { return x.id === d.id; })[0]; MP.node = { id: n.id, pathId: MP.paths[+d.p].id, title: n.title, description: n.description, stage: n.stage, lock: n.lock, links: n.links.map(function (l) { return { kind: l.kind, refId: l.refId, title: l.title, required: l.required }; }) }; mpNodeShow(); },
-  mpnclose: function () { var o = document.getElementById('mnov'); if (o) o.remove(); MP.node = null; },
-  mpladd: function () {
-    mpNodeSync(); var v = document.getElementById('mpadd').value; if (!v) return toast('لا عناصر متاحة للإضافة', true);
-    var k = v.split(':'), pool = k[0] === 'table' ? MP.opts.tables : MP.opts.exams, it = pool.filter(function (x) { return x.id === k[1]; })[0];
-    MP.node.links.push({ kind: k[0], refId: k[1], title: it ? it.title : '', required: true }); mpNodeShow();
-  },
-  mpldel: function (d) { mpNodeSync(); MP.node.links.splice(+d.i, 1); mpNodeShow(); },
-  mplreq: function (d, el) { MP.node.links[+d.i].required = el.checked; },
-  mpnsave: function () {
-    mpNodeSync(); var N = MP.node;
-    run(function () { return call('admin.map.node.save', { id: N.id || undefined, pathId: N.pathId, title: N.title, description: N.description, stage: N.stage, lock: N.lock, links: N.links.map(function (l) { return { kind: l.kind, refId: l.refId, required: l.required }; }) }); }).then(function (r) { if (r) { acts.mpnclose(); toast('حُفظ الموضوع'); admMap(); } });
-  },
-  mpndel: function (d) { if (!confirm('حذف هذا الموضوع؟')) return; run(function () { return call('admin.map.node.delete', { id: d.id }); }).then(function (r) { if (r) admMap(); }); },
-  mpnmove: function (d) { run(function () { return call('admin.map.node.move', { id: d.id, dir: d.d }); }).then(function () { admMap(); }); },
   imtpl: function (d) { if (d.t === 'csv') download('قالب-جدول.csv', toCsv(TPL_CSV[0], TPL_CSV.slice(1)), 'text/csv', true); else download('قالب-جداول.json', JSON.stringify(TPL_JSON, null, 2), 'application/json', false); },
   imsheet: function () {
     var ref = document.getElementById('imsh').value;
@@ -1892,9 +1652,6 @@ var acts = {
     run(function () { return call('admin.settings.set', p); }).then(function (r) { if (r) toast('تم الحفظ'); });
   }
 };
-function saveUnit(u, v) {
-  run(function () { return call('admin.unit.save', { id: u ? u.id : '', gradeId: A.grade, title: v.title, description: v.description, status: v.status, publishAt: fromLocal(v.publishAt), hideAt: fromLocal(v.hideAt), prereqUnitId: v.prereqUnitId }); }).then(function (r) { if (r) admCourses(); });
-}
 /* ===== مختبر الإعراب (v1.0) ===== */
 var LB = { tables: [], videos: [], topic: '', scope: null, grade: null, sub: 'list', list: [], vocab: null, reviews: [], ed: null, filt: '', imp: null };
 var LS = { list: null, topics: [], topic: '', diff: '', cur: null, sel: null, res: null };
@@ -2057,8 +1814,8 @@ Object.assign(acts, {
 });
 /* ===== الصفحة الرئيسية (v1.1) ===== */
 var HM = { data: null, cfg: null, photo: '', exams: {} };
-var HM_SEC = [['map', '🗺️', 'خريطة احتراف النحو', 'مسارك من الأساسيات إلى الإتقان', 'map'], ['tables', '📋', 'الجداول', 'جداول القواعد مع الشرح', 'tables'], ['linking', '🔗', 'طريقة الربط', 'اربط الأبواب ببعضها', 'linking'], ['exams', '📝', 'الاختبارات والتدريبات', 'قِس مستواك وتابع تقدمك', 'exams'], ['lab', '🧪', 'مختبر الإعراب', 'أعرب الكلمات واعرف خطأك', 'lab'], ['cards', '🗂️', 'بطاقات المراجعة', 'راجع القواعد بذكاء', 'cards'], ['clinic', '🩺', 'عيادة الأخطاء', 'اعرف نقاط ضعفك وعالجها', 'clinic'], ['challenge', '⚡', 'تحدي اليوم', 'تحدٍ نحوي سريع كل يوم', 'challenge'], ['tree', '🌳', 'شجرة القواعد', 'تفرّع كل قاعدة إلى فروعها', 'tree']];
-var HM_FEAT = [['map', '🗺️', 'خريطة التعلم', 'ابدأ من أساسيات النحو وتدرّج حتى الإتقان'], ['tables', '📋', 'الجداول', 'جداول القواعد مع الشرح والأمثلة'], ['linking', '🔗', 'جداول الربط', 'اربط الأبواب النحوية ببعضها'], ['dash', '📊', 'لوحتي', 'تابع تقدمك ونقاطك ودرجاتك']];
+var HM_SEC = [['tables', '📋', 'الجداول', 'جداول القواعد مع الشرح', 'tables'], ['linking', '🔗', 'طريقة الربط', 'اربط الأبواب ببعضها', 'linking'], ['exams', '📝', 'الاختبارات والتدريبات', 'قِس مستواك وتابع تقدمك', 'exams'], ['lab', '🧪', 'مختبر الإعراب', 'أعرب الكلمات واعرف خطأك', 'lab'], ['clinic', '🩺', 'عيادة الأخطاء', 'اعرف نقاط ضعفك وعالجها', 'clinic'], ['tree', '🌳', 'شجرة القواعد', 'تفرّع كل قاعدة إلى فروعها', 'tree']];
+var HM_FEAT = [['tables', '📋', 'الجداول', 'جداول القواعد مع الشرح والأمثلة'], ['linking', '🔗', 'جداول الربط', 'اربط الأبواب النحوية ببعضها'], ['dash', '📊', 'لوحتي', 'تابع تقدمك ونقاطك ودرجاتك']];
 function homeHtml(d, student) {
   var t = d.ticker, h = '<section class="hm-hero" id="hm_top">' + (d.photo ? '<img class="hm-photo" alt="' + esc(d.teacherName) + '" src="' + esc(d.photo) + '">' : '<div class="hm-photo ph">✒️</div>') +
     '<div class="hm-ttl"><h1>احتراف النحو</h1><p class="hm-name">' + esc(d.teacherName) + (d.teacherTitle ? ' – ' + esc(d.teacherTitle) : '') + '</p>' + (d.tagline ? '<p class="hm-tag">' + esc(d.tagline) + '</p>' : '') + (student ? '' : '<button class="btn gold hm-go" data-act="scr" data-to="enter">ابدأ الرحلة</button>') + '</div></section>';
@@ -2116,91 +1873,10 @@ Object.assign(acts, {
   homephotodel: function () { run(function () { return call('admin.home.photo', { data: null }); }).then(function (r) { if (r) { HM.photo = ''; homeCollect(); renderHome(); } }); }
 });
 /* ===== بطاقات المراجعة (v1.2) ===== */
-var CB = { grade: null, list: [], tables: [], exams: [], ed: null, status: '', sel: {}, imp: null };
-var CS = { deck: null, i: 0, flip: false, topic: '', rated: 0, hist: { no: 0, review: 0, mastered: 0 } };
-var CD_DIFF = { easy: 'سهل', medium: 'متوسط', hard: 'صعب' };
 var CD_COLS = [['front', 'وجه البطاقة', 'السؤال'], ['back', 'ظهر البطاقة', 'الإجابة'], ['rule', 'شرح القاعدة', 'القاعدة'], ['example', 'مثال', 'المثال'], ['topic', 'الموضوع', ''], ['difficulty', 'الصعوبة', 'المستوى']];
 /* المعلم */
-function admCards() {
-  CB.grade = CB.grade || A.grade;
-  Promise.all([run(function () { return call('admin.card.list', { gradeId: CB.grade, status: CB.status }); }), run(function () { return call('admin.tables', { gradeId: CB.grade }); }), run(function () { return call('admin.exams', { gradeId: CB.grade }); })]).then(function (a) {
-    if (!a[0]) return; CB.list = a[0]; CB.tables = a[1] || []; CB.exams = a[2] || []; CB.sel = {}; renderCards();
-  });
-}
-function renderCards() {
-  var h = '<div class="card row"><h3>🗂️ بطاقات المراجعة</h3><span class="sp"></span>' + gradeSelect('cbg', CB.grade).replace('data-chg="cbg"', 'data-chg="cbgrade"') + '<select data-chg="cbstatus"><option value="">كل الحالات</option><option value="published"' + (CB.status === 'published' ? ' selected' : '') + '>منشورة</option><option value="draft"' + (CB.status === 'draft' ? ' selected' : '') + '>مسودات</option></select></div>';
-  if (CB.imp) h += cardImportHtml();
-  else if (CB.ed) h += cardEditor();
-  else {
-    h += '<div class="card row"><button class="btn gold" data-act="cdnew">+ بطاقة جديدة</button><label class="btn ghost">استيراد CSV / Excel<input type="file" accept=".csv,.txt,.tsv,.xlsx" data-chg="cdfile" hidden></label><button class="btn ghost" data-act="cdexport">تصدير CSV</button><button class="btn ghost" data-act="cdtemplate">تنزيل قالب</button><span class="sp"></span><button class="btn sm" data-act="cdbulk" data-s="published">نشر المحدد</button><button class="btn sm ghost" data-act="cdbulk" data-s="draft">تحويل المحدد لمسودة</button></div>';
-    if (!CB.list.length) h += '<div class="card"><div class="empty">لا بطاقات في هذه المرحلة بعد.</div></div>';
-    CB.list.forEach(function (c) {
-      h += '<div class="card lrow"><input type="checkbox" data-chg="cdsel" data-id="' + esc(c.id) + '"><div class="sp"><b>' + esc(c.front) + '</b><br><span class="muted">' + esc(c.topic || 'بلا موضوع') + ' · ' + CD_DIFF[c.difficulty] + ' · ' + c.students + ' طالب · ' + c.reviews + ' مراجعة · أتقنها ' + c.masteredBy + '</span></div><span class="badge ' + (c.status === 'published' ? 'pub' : '') + '">' + (c.status === 'published' ? 'منشورة' : 'مسودة') + '</span><button class="btn sm" data-act="cdedit" data-id="' + esc(c.id) + '">تعديل</button><button class="btn sm ghost" data-act="cdcopy" data-id="' + esc(c.id) + '">نسخ</button><button class="btn sm danger" data-act="cddel" data-id="' + esc(c.id) + '">حذف</button></div>';
-    });
-  }
-  V().innerHTML = h;
-}
-function cardEditor() {
-  var e = CB.ed, opt = function (list, sel, none) { return '<option value="">' + none + '</option>' + list.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === sel ? ' selected' : '') + '>' + esc(x.title) + '</option>'; }).join(''); };
-  return '<div class="card"><h3>' + (e.id ? 'تعديل بطاقة' : 'بطاقة جديدة') + '</h3><label>وجه البطاقة (السؤال)<textarea rows="2" data-cf="front">' + esc(e.front) + '</textarea></label><label>ظهر البطاقة (الإجابة)<textarea rows="2" data-cf="back">' + esc(e.back) + '</textarea></label><label>شرح القاعدة<textarea rows="3" data-cf="rule">' + esc(e.rule) + '</textarea></label><label>مثال تطبيقي<textarea rows="2" data-cf="example">' + esc(e.example) + '</textarea></label>' +
-    '<div class="lab3"><label>الموضوع<input data-cf="topic" value="' + esc(e.topic) + '"></label><label>الصعوبة<select data-cf="difficulty">' + Object.keys(CD_DIFF).map(function (k) { return '<option value="' + k + '"' + (e.difficulty === k ? ' selected' : '') + '>' + CD_DIFF[k] + '</option>'; }).join('') + '</select></label><label>الحالة<select data-cf="status"><option value="published"' + (e.status === 'published' ? ' selected' : '') + '>منشورة</option><option value="draft"' + (e.status === 'draft' ? ' selected' : '') + '>مسودة</option></select></label></div>' +
-    '<div class="lab3"><label>ربط بجدول<select data-cf="tableId">' + opt(CB.tables, e.tableId, '— بلا —') + '</select></label><label>ربط باختبار<select data-cf="examId">' + opt(CB.exams, e.examId, '— بلا —') + '</select></label></div><div class="row"><button class="btn gold" data-act="cdsave">حفظ</button><button class="btn ghost" data-act="cdcancel">إلغاء</button></div></div>';
-}
-function cardCollect() { if (!CB.ed) return; document.querySelectorAll('[data-cf]').forEach(function (el) { CB.ed[el.dataset.cf] = el.value; }); }
-function cardImportHtml() {
-  var m = CB.imp, p = m.prev;
-  return '<div class="card"><h3>استيراد بطاقات</h3><p class="muted">الملف: ' + esc(m.name) + ' — ' + m.rows.length + ' صف.</p>' + (p ? '<div class="note">جديدة: <b>' + p.add + '</b> · تحديث: <b>' + p.update + '</b> · مكررة تُتخطى: <b>' + p.skipped + '</b></div>' + (p.errors.length ? '<div class="note bad"><b>صفوف بها أخطاء (' + p.errors.length + '):</b><br>' + p.errors.slice(0, 8).map(function (x) { return 'صف ' + x.row + ': ' + esc(x.error); }).join('<br>') + '</div>' : '') : '') +
-    '<label>عند تكرار وجه البطاقة<select data-chg="cddup"><option value="skip"' + (m.dup === 'skip' ? ' selected' : '') + '>تخطَّ المكرر</option><option value="update"' + (m.dup === 'update' ? ' selected' : '') + '>حدّث البطاقة الموجودة</option></select></label><label>الحالة للبطاقات الجديدة<select data-chg="cdist"><option value="draft"' + (m.status === 'draft' ? ' selected' : '') + '>مسودة</option><option value="published"' + (m.status === 'published' ? ' selected' : '') + '>منشورة</option></select></label><div class="row"><button class="btn gold" data-act="cdrun"' + (p && p.errors.length ? ' disabled' : '') + '>استيراد</button><button class="btn ghost" data-act="cdcancel">إلغاء</button></div></div>';
-}
-function cardGrid(grid) {
-  if (!grid.length) return [];
-  var head = grid[0].map(function (x) { return String(x || '').trim(); }), map = {};
-  CD_COLS.forEach(function (c) { var i = head.findIndex(function (h) { return h === c[0] || h === c[1] || (c[2] && h === c[2]); }); if (i >= 0) map[c[0]] = i; });
-  if (map.front == null || map.back == null) { toast('الصف الأول يجب أن يحوي العمودين: وجه البطاقة، ظهر البطاقة', true); return []; }
-  var dm = { 'سهل': 'easy', 'متوسط': 'medium', 'صعب': 'hard' };
-  return grid.slice(1).filter(function (r) { return r.some(function (x) { return String(x || '').trim(); }); }).map(function (r) {
-    var o = {}; Object.keys(map).forEach(function (k) { o[k] = String(r[map[k]] == null ? '' : r[map[k]]).trim(); }); if (o.difficulty) o.difficulty = dm[o.difficulty] || o.difficulty; return o;
-  });
-}
-function cardPreview() { run(function () { return call('admin.card.import', { gradeId: CB.grade, rows: CB.imp.rows, dup: CB.imp.dup, preview: true }); }).then(function (p) { if (p) { CB.imp.prev = p; renderCards(); } }); }
 /* الطالب */
-function stuCards() {
-  run(function () { return call('cards.deck', { topic: CS.topic }); }).then(function (d) {
-    if (!d) return; CS.deck = d; CS.i = 0; CS.flip = false; CS.rated = 0; CS.hist = { no: 0, review: 0, mastered: 0 }; renderStuCards();
-  });
-}
-function renderStuCards() {
-  var d = CS.deck, s = d.stats, h = '<div class="card"><h2>🗂️ بطاقات المراجعة</h2><p class="muted">اقلب البطاقة، ثم قيّم مدى إتقانك. غير المتقنة تعود إليك سريعًا، والمتقنة تتباعد مراجعتها.</p><div class="row"><span class="cupchip">جديدة ' + s.fresh + '</span><span class="cupchip">مستحقة اليوم ' + s.due + '</span><span class="cupchip">قيد التعلّم ' + s.learning + '</span><span class="cupchip">متقنة ' + s.mastered + '</span><span class="sp"></span><select data-chg="cstopic"><option value="">كل المواضيع</option>' + d.topics.map(function (t) { return '<option' + (t === CS.topic ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div></div>';
-  var c = d.cards[CS.i];
-  if (!c) {
-    h += '<div class="card cdend"><h3>' + (CS.rated ? '🎉 أنهيت جلسة المراجعة' : (s.total ? '✅ لا بطاقات مستحقة الآن' : 'لا بطاقات متاحة بعد')) + '</h3>' + (CS.rated ? '<p>راجعتَ ' + CS.rated + ' مرة: أتقنتَ ' + CS.hist.mastered + '، تحتاج مراجعة ' + CS.hist.review + '، لم تفهم ' + CS.hist.no + '.</p>' : '<p class="muted">عُد لاحقًا؛ ستظهر البطاقات حين يحين موعد مراجعتها.</p>') + (s.total ? '<button class="btn gold" data-act="cdagain">جلسة جديدة</button>' : '') + '</div>';
-  } else {
-    h += '<div class="muted cdprog">البطاقة ' + (CS.i + 1) + ' من ' + d.cards.length + (c.isNew ? ' · جديدة' : ' · الصندوق ' + c.box) + (c.topic ? ' · ' + esc(c.topic) : '') + '</div><div class="card flash' + (CS.flip ? ' back' : '') + '"><div class="cdq">' + esc(c.front) + '</div>';
-    if (CS.flip) h += '<hr><div class="cda">' + esc(c.back) + '</div>' + (c.rule ? '<div class="note"><b>القاعدة:</b> ' + esc(c.rule) + '</div>' : '') + (c.example ? '<div class="note"><b>مثال:</b> ' + esc(c.example) + '</div>' : '') + (c.tableId ? '<button class="btn sm ghost" data-act="mapopen" data-k="table" data-id="' + esc(c.tableId) + '">افتح الجدول: ' + esc(c.tableTitle) + '</button> ' : '') + (c.examId ? '<button class="btn sm ghost" data-act="mapopen" data-k="exam" data-id="' + esc(c.examId) + '">اختبار: ' + esc(c.examTitle) + '</button>' : '') + '<div class="cdrate"><button class="btn danger" data-act="cdrate" data-r="no">لم أفهم</button><button class="btn" data-act="cdrate" data-r="review">أحتاج إلى مراجعة</button><button class="btn gold" data-act="cdrate" data-r="mastered">أتقنت البطاقة</button></div>';
-    else h += '<div class="row"><button class="btn gold" data-act="cdflip">اعرض الإجابة</button></div>';
-    h += '</div>';
-  }
-  V().innerHTML = h;
-}
 Object.assign(acts, {
-  cdnew: function () { CB.ed = { id: '', front: '', back: '', rule: '', example: '', topic: '', difficulty: 'easy', status: 'draft', tableId: '', examId: '' }; renderCards(); },
-  cdcancel: function () { CB.ed = null; CB.imp = null; renderCards(); },
-  cdedit: function (d) { run(function () { return call('admin.card.get', { id: d.id }); }).then(function (c) { if (c) { CB.ed = c; renderCards(); } }); },
-  cdsave: function () { cardCollect(); var e = CB.ed; run(function () { return call('admin.card.save', { id: e.id || undefined, gradeId: CB.grade, front: e.front, back: e.back, rule: e.rule, example: e.example, topic: e.topic, difficulty: e.difficulty, status: e.status, tableId: e.tableId, examId: e.examId }); }).then(function (r) { if (r) { CB.ed = null; toast('حُفظت البطاقة'); admCards(); } }); },
-  cdcopy: function (d) { run(function () { return call('admin.card.copy', { id: d.id }); }).then(function (r) { if (r) { toast('نُسخت كمسودة'); admCards(); } }); },
-  cddel: function (d) { if (!confirm('حذف البطاقة؟')) return; run(function () { return call('admin.card.delete', { id: d.id }); }).then(function (r) { if (r) admCards(); }); },
-  cdbulk: function (d) { var ids = Object.keys(CB.sel); if (!ids.length) { toast('حدّد بطاقات أولًا', true); return; } run(function () { return call('admin.card.status', { ids: ids, status: d.s }); }).then(function (r) { if (r) { toast('تم تحديث ' + r.updated + ' بطاقة'); admCards(); } }); },
-  cdexport: function () { if (!CB.list.length) { toast('لا بطاقات للتصدير', true); return; } Promise.all(CB.list.map(function (c) { return call('admin.card.get', { id: c.id }); })).then(function (a) { download('cards.csv', toCsv(CD_COLS.map(function (c) { return c[1]; }).concat(['الحالة']), a.map(function (c) { return [c.front, c.back, c.rule, c.example, c.topic, CD_DIFF[c.difficulty], c.status]; })), 'text/csv', true); }); },
-  cdtemplate: function () { download('cards-template.csv', toCsv(CD_COLS.map(function (c) { return c[1]; }), [['ما علامة رفع الفاعل؟', 'الضمة', 'الفاعل اسم مرفوع يأتي بعد الفعل', 'جاء محمدٌ', 'الفاعل', 'سهل']]), 'text/csv', true); },
-  cdflip: function () { CS.flip = true; renderStuCards(); },
-  cdagain: function () { stuCards(); },
-  cdrate: function (d) {
-    var c = CS.deck.cards[CS.i]; if (!c) return;
-    run(function () { return call('cards.rate', { cardId: c.id, rating: d.r }); }).then(function (r) {
-      if (!r) return; CS.rated++; CS.hist[d.r]++; if (r.requeue) CS.deck.cards.push(c); CS.i++; CS.flip = false; renderStuCards();
-    });
-  },
-  cdrun: function () { var m = CB.imp; run(function () { return call('admin.card.import', { gradeId: CB.grade, rows: m.rows.map(function (r) { return Object.assign({}, r, { status: r.status || m.status }); }), dup: m.dup }); }).then(function (r) { if (r) { CB.imp = null; toast('أُضيفت ' + r.added + ' وحُدّثت ' + r.updated + ' وتُخطيت ' + r.skipped); admCards(); } }); }
 });
 /* ===== عيادة الأخطاء (v1.3) ===== */
 var CL = { grade: null, view: null, cfg: null, sub: 'class', student: null };
@@ -2222,7 +1898,7 @@ function clinicHtml(v, student) {
   h += '<div class="card"><h3>🎯 نقاط الضعف</h3>' + (v.weak.length ? v.weak.map(function (t) { return '<div class="clrow weak"><b>' + esc(t.topic) + '</b> — ' + t.wrong + ' خطأ بانتظار العلاج ' + (student ? '' : (CL_TREND[t.trend] || '')) + (student && t.go ? '<div class="row">' + clGo(t.go, student) + '</div>' : '') + '</div>'; }).join('') : '<p class="muted">لا نقطة ضعف الآن.</p>') + '</div>';
   if (student && v.remedy.length) {
     h += '<div class="card"><h3>🩺 العلاج المقترح</h3>' + v.remedy.map(function (r) {
-      var b = (r.cards.length ? '<button class="btn sm gold" data-act="clcards" data-t="' + esc(r.topic) + '">راجع ' + r.cards.length + ' بطاقة</button> ' : '') + r.sentences.map(function (s) { return '<button class="btn sm" data-act="clsent" data-id="' + esc(s.id) + '">أعرب: ' + esc(s.text.slice(0, 28)) + '</button> '; }).join('') + r.tables.map(function (t) { return '<button class="btn sm ghost" data-act="tbl" data-id="' + esc(t.id) + '">جدول: ' + esc(t.title) + '</button> '; }).join('');
+      var b = r.sentences.map(function (s) { return '<button class="btn sm" data-act="clsent" data-id="' + esc(s.id) + '">أعرب: ' + esc(s.text.slice(0, 28)) + '</button> '; }).join('') + r.tables.map(function (t) { return '<button class="btn sm ghost" data-act="tbl" data-id="' + esc(t.id) + '">جدول: ' + esc(t.title) + '</button> '; }).join('');
       return '<div class="clrow"><b>' + esc(r.topic) + '</b><div class="row">' + (b || '<span class="muted">لا مواد علاجية منشورة لهذا الموضوع بعد؛ أخبر معلمك.</span>') + '</div></div>';
     }).join('') + '</div>';
   }
@@ -2263,7 +1939,6 @@ Object.assign(acts, {
     if (d.k === 'lab') run(function () { return call('lab.get', { id: d.id }); }).then(function (c) { if (c) { LS.cur = c; LS.sel = d.i === '' ? null : +d.i; LS.res = null; ST.tab = 'lab'; renderStudent(); } });
     else { ST.tab = 'exams'; renderStudent(); }
   },
-  clcards: function (d) { CS.topic = d.t; ST.tab = 'cards'; renderStudent(); },
   clsent: function (d) { run(function () { return call('lab.get', { id: d.id }); }).then(function (c) { if (c) { LS.cur = c; LS.sel = null; LS.res = null; ST.tab = 'lab'; renderStudent(); } }); }
 });
 /* ===== استيراد وتصدير جمل مختبر الإعراب (v1.4) ===== */
@@ -2346,156 +2021,17 @@ Object.assign(acts, {
   }
 });
 /* ===== تحدي النحوي اليومي (v1.5) ===== */
-var CHS = { data: null, ans: {}, timer: null, hist: null, review: null };
-var CHA = { grade: null, sub: 'items', list: [], kind: '', ed: null, stats: null, cfg: null, imp: null, sel: {} };
-var CH_KIND = { detect: 'اكتشف الخطأ', parse: 'اختر الإعراب الصحيح', complete: 'أكمل القاعدة', order: 'رتب الكلمات', func: 'حدد الوظيفة النحوية', fix: 'صحح الجملة' };
 var CH_COLS = [['kind', 'نوع النشاط', 'kind'], ['prompt', 'السؤال', 'prompt'], ['correct', 'الإجابة الصحيحة', 'correct'], ['wrong', 'الخيارات الخاطئة', 'wrong'], ['explanation', 'الشرح', 'explanation'], ['points', 'الدرجة', 'points'], ['topic', 'الموضوع', 'topic'], ['difficulty', 'الصعوبة', 'difficulty'], ['status', 'الحالة', 'status'], ['type', 'نوع الإجابة', 'type']];
-function chStop() { if (CHS.timer) { clearInterval(CHS.timer); CHS.timer = null; } }
-function chBoardHtml(b) {
-  var h = '<div class="card"><h3>🏆 ترتيب الأسبوع</h3>';
-  if (!b.top.length) return h + '<div class="empty">لم يشارك أحد هذا الأسبوع بعد. كن الأول!</div></div>';
-  h += b.top.map(function (r) { return '<div class="hm-row' + (r.me ? ' first' : '') + '"><span class="rk">' + (r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank) + '</span><b>' + esc(r.name) + (r.me ? ' (أنت)' : '') + '</b><span class="sp"></span><span class="muted">' + r.days + ' يوم</span><span class="pts">' + r.score + ' نقطة</span></div>'; }).join('');
-  if (b.me && !b.top.some(function (r) { return r.me; })) h += '<p class="muted">ترتيبك: ' + b.me.rank + ' من ' + b.me.of + ' · ' + b.me.score + ' نقطة</p>';
-  return h + '</div>';
-}
-function chResultHtml(r) {
-  var st = r.status === 'expired';
-  return '<div class="card chres"><h2>' + (st ? '⏰ انتهى الوقت' : r.correct === r.total ? '🎉 إجابة كاملة!' : '✅ أنجزتَ تحدي اليوم') + '</h2><div class="clsum"><div><b>' + r.score + '</b><span>النقاط' + (r.bonus ? ' (منها مكافأة ' + r.bonus + ')' : '') + '</span></div><div><b>' + r.correct + '/' + r.total + '</b><span>إجابات صحيحة</span></div><div><b>' + esc(r.day) + '</b><span>اليوم</span></div></div>' + (st ? '<p class="muted">سُلّم التحدي بعد انتهاء المدة فلم تُحتسب له نقاط.</p>' : '') +
-    r.items.map(function (i, n) { return '<div class="lp ' + (i.ok ? 'ok' : 'bad') + '"><b>' + (i.ok ? '✓' : '✗') + ' ' + (n + 1) + '. ' + esc(i.kindName) + '</b> <span class="muted">(' + i.points + ')</span><br>' + esc(i.prompt) + '<br>إجابتك: «' + esc(i.given || '—') + '»' + (i.ok ? '' : ' — الصواب: «' + esc(i.correct) + '»') + (i.explanation ? '<div class="note">💡 ' + esc(i.explanation) + '</div>' : '') + '</div>'; }).join('') + '</div>';
-}
-function stuChallenge() {
-  chStop(); CHS.review = null;
-  Promise.all([run(function () { return call('challenge.today'); }), run(function () { return call('challenge.history'); })]).then(function (a) {
-    var d = a[0]; if (!d) return; CHS.data = d; CHS.hist = a[1] || []; renderChallenge();
-  });
-}
-function renderChallenge() {
-  var d = CHS.data, h = '<div class="card"><h2>⚡ تحدي النحوي اليومي</h2><p class="muted">تحدٍ واحد كل يوم، ' + d.count + ' أنشطة في ' + d.minutes + ' دقائق. تُجمع نقاطك في ترتيب الأسبوع.</p></div>';
-  if (CHS.review) h += '<div class="card row"><button class="btn sm ghost" data-act="chrevback">← رجوع</button></div>' + chResultHtml(CHS.review);
-  else if (d.state === 'off') h += '<div class="card"><div class="empty">التحدي اليومي متوقف حاليًا.</div></div>';
-  else if (d.state === 'empty') h += '<div class="card"><div class="empty">لا أنشطة متاحة للتحدي اليوم. عُد قريبًا.</div></div>';
-  else if (d.state === 'none') h += '<div class="card hm-place"><div><h3>جاهز؟</h3><p>' + d.count + ' أنشطة متنوعة (اكتشف الخطأ، رتّب الكلمات، صحّح الجملة…) ومدتها ' + d.minutes + ' دقائق. لا يمكن إعادة التحدي في اليوم نفسه.</p></div><button class="btn gold" data-act="chstart">ابدأ التحدي</button></div>';
-  else if (d.state === 'open') { h += chOpenHtml(d.challenge); }
-  else h += chResultHtml(d.result);
-  if (!CHS.review && d.state !== 'open') h += chBoardHtml(d.board);
-  if (!CHS.review && d.state !== 'open' && CHS.hist.length) h += '<div class="card"><h3>📜 سجل التحديات</h3>' + CHS.hist.map(function (x) { return '<div class="clrow lrow"><b>' + esc(x.day) + '</b><span class="sp muted">' + (x.status === 'expired' ? 'منتهٍ' : x.correct + ' من ' + x.total + ' صحيحة') + '</span><span class="pts">' + x.score + ' نقطة</span><button class="btn sm ghost" data-act="chrev" data-d="' + esc(x.day) + '">مراجعة</button></div>'; }).join('') + '</div>';
-  V().innerHTML = h;
-  if (d.state === 'open' && !CHS.review) chTick(true);
-}
-function chOpenHtml(c) {
-  var h = '<div class="card chbar"><b>⏱️ <span id="chtimer">--:--</span></b><span class="muted">' + c.total + ' أنشطة · ' + c.max + ' نقطة</span><span class="sp"></span><button class="btn gold" data-act="chsubmit">تسليم</button></div>';
-  c.items.forEach(function (it, n) {
-    var a = CHS.ans[it.id];
-    h += '<div class="card chitem" data-id="' + esc(it.id) + '"><div class="muted">' + (n + 1) + '. ' + esc(it.kindName) + ' · ' + it.points + ' نقطة</div><div class="chq">' + esc(it.prompt) + '</div>';
-    if (it.type === 'mcq') h += it.options.map(function (o) { return '<label class="chopt"><input type="radio" name="q' + esc(it.id) + '" data-chg="chans" data-id="' + esc(it.id) + '" value="' + esc(o.id) + '"' + (a === o.id ? ' checked' : '') + '> ' + esc(o.text) + '</label>'; }).join('');
-    else if (it.type === 'tf') h += [['true', 'صح'], ['false', 'خطأ']].map(function (o) { return '<label class="chopt"><input type="radio" name="q' + esc(it.id) + '" data-chg="chans" data-id="' + esc(it.id) + '" value="' + o[0] + '"' + (a === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('');
-    else if (it.type === 'order') {
-      var used = Array.isArray(a) ? a : [], rest = it.words.map(function (w, i) { return [w, i]; }).filter(function (p) { return !chUsedIdx(it, used).has(p[1]); });
-      h += '<div class="chline" data-id="' + esc(it.id) + '">' + (used.length ? used.map(function (w, i) { return '<button class="chip on" data-act="chunput" data-id="' + esc(it.id) + '" data-i="' + i + '">' + esc(w) + '</button>'; }).join('') : '<span class="muted">اضغط الكلمات بالترتيب</span>') + '</div><div class="chips">' + rest.map(function (p) { return '<button class="chip" data-act="chput" data-id="' + esc(it.id) + '" data-w="' + esc(p[0]) + '">' + esc(p[0]) + '</button>'; }).join('') + '</div>';
-    } else h += '<input type="text" data-chg="chans" data-id="' + esc(it.id) + '" value="' + esc(a || '') + '" placeholder="اكتب إجابتك" autocomplete="off">';
-    h += '</div>';
-  });
-  return h;
-}
-function chUsedIdx(it, used) { // يطابق الكلمات المختارة بفهارس الكلمات المخلوطة (مع التكرار)
-  var set = new Set(), taken = {}; used.forEach(function (w) { for (var i = 0; i < it.words.length; i++) { if (it.words[i] === w && !set.has(i)) { set.add(i); break; } } }); return set;
-}
-function chRemain() { var c = CHS.data.challenge; return new Date(c.dueAt).getTime() - Date.now(); }
-function chTick(first) {
-  chStop();
-  var upd = function () {
-    var el = document.getElementById('chtimer'); if (!el) { chStop(); return; }
-    var ms = chRemain(), s = Math.max(0, Math.ceil(ms / 1000)); el.textContent = ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + s % 60).slice(-2); el.parentNode.classList.toggle('low', s <= 30);
-    if (ms <= 0) { chStop(); acts.chsubmit({ auto: 1 }); }
-  };
-  upd(); CHS.timer = setInterval(upd, 1000);
-}
 /* المعلم */
-function admChallenge() {
-  CHA.grade = CHA.grade || A.grade;
-  Promise.all([run(function () { return call('admin.ch.list', { gradeId: CHA.grade, kind: CHA.kind }); }), run(function () { return call('admin.ch.cfg'); }), run(function () { return call('admin.ch.stats', { gradeId: CHA.grade }); })]).then(function (a) {
-    if (!a[0]) return; CHA.list = a[0]; CHA.cfg = a[1] ? a[1].config : CHA.cfg; CHA.stats = a[2]; CHA.sel = {}; renderChAdmin();
-  });
-}
-function renderChAdmin() {
-  var h = '<div class="card row"><h3>⚡ التحدي اليومي</h3><span class="sp"></span>' + gradeSelect('chg', CHA.grade).replace('data-chg="chg"', 'data-chg="chagrade"') + '</div><div class="tabs sub">' + [['items', 'الأنشطة'], ['stats', 'المتابعة'], ['cfg', 'الإعدادات']].map(function (t) { return '<button class="tab' + (CHA.sub === t[0] ? ' on' : '') + '" data-act="chasub" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
-  if (CHA.imp) h += chImportHtml();
-  else if (CHA.ed) h += chEditor();
-  else if (CHA.sub === 'cfg') {
-    var c = CHA.cfg; h += '<div class="card"><label class="chk"><input type="checkbox" id="chc_en"' + (c.enabled === '1' ? ' checked' : '') + '> تفعيل التحدي اليومي</label><div class="lab3"><label>عدد الأسئلة (3–10)<input id="chc_n" type="number" min="3" max="10" value="' + c.count + '"></label><label>المدة بالدقائق (1–30)<input id="chc_m" type="number" min="1" max="30" value="' + c.minutes + '"></label><label>مكافأة الإجابة الكاملة (نقاط)<input id="chc_b" type="number" min="0" max="20" step="0.5" value="' + c.bonus + '"></label><label>أسئلة من بنك الأسئلة (0–3)<input id="chc_bk" type="number" min="0" max="3" value="' + c.bankCount + '"></label><label>منع تكرار السؤال للطالب (أيام، 0–90)<input id="chc_h" type="number" min="0" max="90" value="' + c.historyDays + '"></label></div><label class="chk"><input type="checkbox" id="chc_ib"' + (c.includeBank === '1' ? ' checked' : '') + '> السماح بأسئلة «سؤال سريع» من بنك الأسئلة (اختيار من متعدد، صح/خطأ، إجابة قصيرة)</label><div class="row"><button class="btn gold" data-act="chcsave">حفظ</button></div></div>';
-  } else if (CHA.sub === 'stats') {
-    var s = CHA.stats; h += '<div class="clsum"><div><b>' + s.today.done + '/' + s.students + '</b><span>أنجزوا اليوم</span></div><div><b>' + (s.today.avg == null ? '—' : s.today.avg + '%') + '</b><span>متوسط اليوم</span></div><div><b>' + (s.today.open + s.today.expired) + '</b><span>بدأوا ولم يُنجزوا</span></div></div><div class="card"><h3>ترتيب الأسبوع (منذ ' + esc(s.weekStart) + ')</h3>' + (s.week.length ? s.week.map(function (r, i) { return '<div class="hm-row"><span class="rk">' + (i + 1) + '</span><b>' + esc(r.name) + '</b><span class="sp"></span><span class="muted">' + r.days + ' يوم</span><span class="pts">' + r.score + '</span></div>'; }).join('') : '<div class="empty">لا مشاركات هذا الأسبوع.</div>') + '</div>';
-  } else {
-    h += '<div class="card row"><button class="btn gold" data-act="channew">+ نشاط جديد</button><select data-chg="chakind"><option value="">كل الأنواع</option>' + Object.keys(CH_KIND).map(function (k) { return '<option value="' + k + '"' + (CHA.kind === k ? ' selected' : '') + '>' + CH_KIND[k] + '</option>'; }).join('') + '</select><label class="btn ghost">استيراد (CSV / Excel / JSON)<input type="file" accept=".csv,.txt,.tsv,.xlsx,.json" data-chg="chafile" hidden></label><button class="btn ghost" data-act="chaexport">تصدير CSV</button><button class="btn ghost" data-act="chatemplate">تنزيل قالب</button><span class="sp"></span><button class="btn sm" data-act="chabulk" data-s="published">نشر المحدد</button><button class="btn sm ghost" data-act="chabulk" data-s="draft">مسودة للمحدد</button></div>';
-    if (!CHA.list.length) h += '<div class="card"><div class="empty">لا أنشطة في هذه المرحلة بعد.</div></div>';
-    CHA.list.forEach(function (r) { h += '<div class="card lrow"><input type="checkbox" data-chg="chasel" data-id="' + esc(r.id) + '"><div class="sp"><b>' + esc(r.prompt) + '</b><br><span class="muted">' + esc(r.kindName) + ' · ' + esc(r.topic || 'بلا موضوع') + ' · ' + r.points + ' نقطة · ظهر ' + r.shown + ' مرة' + (r.rate != null ? ' · نجاح ' + r.rate + '%' : '') + '</span></div><span class="badge ' + (r.status === 'published' ? 'pub' : '') + '">' + (r.status === 'published' ? 'منشور' : 'مسودة') + '</span><button class="btn sm" data-act="chaedit" data-id="' + esc(r.id) + '">تعديل</button><button class="btn sm ghost" data-act="chacopy" data-id="' + esc(r.id) + '">نسخ</button><button class="btn sm danger" data-act="chadel" data-id="' + esc(r.id) + '">حذف</button></div>'; });
-  }
-  V().innerHTML = h;
-}
-function chEditor() {
-  var e = CHA.ed, mcq = e.kind !== 'order' && e.kind !== 'fix' && e.type !== 'short', lab = { order: 'الجملة الصحيحة (سطر لكل ترتيب مقبول)', fix: 'التصحيحات المقبولة (سطر لكل صيغة)' }[e.kind] || (mcq ? 'الإجابة الصحيحة' : 'الإجابات المقبولة (سطر لكل صيغة)');
-  return '<div class="card"><h3>' + (e.id ? 'تعديل نشاط' : 'نشاط جديد') + '</h3><div class="lab3"><label>النوع<select data-cf="kind" data-chg="chakindset">' + Object.keys(CH_KIND).map(function (k) { return '<option value="' + k + '"' + (e.kind === k ? ' selected' : '') + '>' + CH_KIND[k] + '</option>'; }).join('') + '</select></label>' + (e.kind === 'complete' ? '<label>شكل الإجابة<select data-cf="type" data-chg="chakindset"><option value="mcq"' + (e.type !== 'short' ? ' selected' : '') + '>اختيار من متعدد</option><option value="short"' + (e.type === 'short' ? ' selected' : '') + '>كتابة</option></select></label>' : '') + '<label>الدرجة (0.5–10)<input type="number" step="0.5" min="0.5" max="10" data-cf="points" value="' + esc(e.points) + '"></label></div>' +
-    '<label>' + (e.kind === 'order' ? 'نص السؤال (اختياري)' : e.kind === 'fix' ? 'الجملة الخاطئة' : 'السؤال') + '<textarea rows="2" data-cf="prompt">' + esc(e.prompt) + '</textarea></label><label>' + lab + '<textarea rows="' + (mcq ? 1 : 3) + '" data-cf="correct">' + esc(e.correct) + '</textarea></label>' + (mcq ? '<label>الخيارات الخاطئة (سطر لكل خيار، 1–5)<textarea rows="3" data-cf="wrong">' + esc(e.wrong) + '</textarea></label>' : '') +
-    '<label>الشرح بعد التسليم<textarea rows="2" data-cf="explanation">' + esc(e.explanation) + '</textarea></label><div class="lab3"><label>الموضوع<input data-cf="topic" value="' + esc(e.topic) + '"></label><label>الصعوبة<select data-cf="difficulty">' + [['easy', 'سهل'], ['medium', 'متوسط'], ['hard', 'صعب']].map(function (o) { return '<option value="' + o[0] + '"' + (e.difficulty === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label><label>الحالة<select data-cf="status"><option value="published"' + (e.status === 'published' ? ' selected' : '') + '>منشور</option><option value="draft"' + (e.status === 'draft' ? ' selected' : '') + '>مسودة</option></select></label></div><div class="row"><button class="btn gold" data-act="chasave">حفظ</button><button class="btn ghost" data-act="chacancel">إلغاء</button></div></div>';
-}
-function chCollect() { if (!CHA.ed) return; document.querySelectorAll('[data-cf]').forEach(function (el) { CHA.ed[el.dataset.cf] = el.value; }); }
-function chGrid(grid) {
-  if (!grid.length) return [];
-  var head = grid[0].map(function (x) { return String(x || '').trim().toLowerCase(); }), map = {};
-  CH_COLS.forEach(function (c) { var i = head.findIndex(function (h) { return h === c[1] || h === c[2]; }); if (i >= 0) map[c[0]] = i; });
-  if (map.kind == null || map.prompt == null || map.correct == null) { toast('الأعمدة المطلوبة: نوع النشاط، السؤال، الإجابة الصحيحة', true); return []; }
-  var dm = { 'سهل': 'easy', 'متوسط': 'medium', 'صعب': 'hard' }, sm = { 'منشور': 'published', 'منشورة': 'published', 'مسودة': 'draft' }, tm = { 'كتابة': 'short', 'اختيار': 'mcq', 'اختيار من متعدد': 'mcq' };
-  return grid.slice(1).filter(function (r) { return r.some(function (x) { return String(x || '').trim(); }); }).map(function (r) {
-    var o = {}; Object.keys(map).forEach(function (k) { o[k] = String(r[map[k]] == null ? '' : r[map[k]]).trim(); }); o.difficulty = dm[o.difficulty] || o.difficulty; o.status = sm[o.status] || o.status; o.type = tm[o.type] || o.type; return o;
-  });
-}
-function chJsonRows(text) {
-  var j; try { j = JSON.parse(text.replace(/^﻿/, '')); } catch (e) { toast('ملف JSON غير صالح', true); return []; }
-  if (!Array.isArray(j)) j = j && (j.items || j.activities); if (!Array.isArray(j)) { toast('يجب أن يكون JSON مصفوفة أنشطة', true); return []; }
-  return j.map(function (x) { var o = Object.assign({}, x); ['correct', 'wrong'].forEach(function (k) { if (Array.isArray(o[k])) o[k] = o[k].join('|'); }); return o; });
-}
-function chImpPreview() { var m = CHA.imp; run(function () { return call('admin.ch.import', { gradeId: CHA.grade, rows: m.rows, dup: m.dup, preview: true }); }).then(function (p) { if (p) { m.prev = p; renderChAdmin(); } }); }
-function chImportHtml() {
-  var m = CHA.imp, p = m.prev;
-  return '<div class="card"><h3>استيراد أنشطة التحدي</h3><p class="muted">الملف: ' + esc(m.name) + ' — ' + m.rows.length + ' صف. في خانتي «الإجابة الصحيحة» و«الخيارات الخاطئة» افصل بين العناصر بـ | .</p>' + (p ? '<div class="note">جديدة: <b>' + p.add + '</b> · تحديث: <b>' + p.update + '</b> · مكررة تُتخطى: <b>' + p.skipped + '</b></div>' + (p.errors.length ? '<div class="note bad"><b>صفوف بها أخطاء (' + p.errors.length + '):</b><br>' + p.errors.slice(0, 8).map(function (x) { return 'صف ' + x.row + ': ' + esc(x.error); }).join('<br>') + '</div>' : '') : '') +
-    '<label>عند التكرار<select data-chg="chadup"><option value="skip"' + (m.dup === 'skip' ? ' selected' : '') + '>تخطَّ المكرر</option><option value="update"' + (m.dup === 'update' ? ' selected' : '') + '>حدّث الموجود</option></select></label><div class="row"><button class="btn gold" data-act="chairun"' + (p && p.errors.length ? ' disabled' : '') + '>استيراد</button><button class="btn ghost" data-act="chacancel">إلغاء</button></div></div>';
-}
 Object.assign(acts, {
   lbscopesave: function () { var t = []; document.querySelectorAll('[data-lbs]:checked').forEach(function (c) { t.push(c.value); }); run(function () { return call('admin.lab.scope.set', { gradeId: LB.grade, topics: t }); }).then(function (r) { if (r) { toast(r.allowed.length ? 'حُصر المختبر في ' + r.allowed.length + ' موضوع' : 'المختبر يعرض كل المواضيع'); admLab(); } }); },
   lbscopeclear: function () { run(function () { return call('admin.lab.scope.set', { gradeId: LB.grade, topics: [] }); }).then(function (r) { if (r) { toast('أُلغي الحصر'); admLab(); } }); },
-  chstart: function () { run(function () { return call('challenge.start'); }).then(function (c) { if (c) { CHS.ans = {}; CHS.data.state = 'open'; CHS.data.challenge = c; renderChallenge(); } }); },
-  chput: function (d) { var a = Array.isArray(CHS.ans[d.id]) ? CHS.ans[d.id] : []; a.push(d.w); CHS.ans[d.id] = a; renderChallenge(); },
-  chunput: function (d) { var a = (CHS.ans[d.id] || []).slice(); a.splice(+d.i, 1); CHS.ans[d.id] = a; renderChallenge(); },
-  chsubmit: function (d) {
-    if (!(d && d.auto) && !confirm('تسليم التحدي الآن؟')) return; chStop();
-    run(function () { return call('challenge.submit', { answers: CHS.ans }); }).then(function (r) { if (!r) { if (CHS.data && CHS.data.state === 'open') chTick(); return; } CHS.ans = {}; stuChallenge(); });
-  },
-  chrev: function (d) { run(function () { return call('challenge.review', { day: d.d }); }).then(function (r) { if (r) { CHS.review = r; renderChallenge(); } }); },
-  chrevback: function () { CHS.review = null; renderChallenge(); },
-  chasub: function (d) { chCollect(); CHA.sub = d.t; CHA.ed = null; CHA.imp = null; renderChAdmin(); },
-  channew: function () { CHA.ed = { id: '', kind: 'parse', type: 'mcq', prompt: '', correct: '', wrong: '', explanation: '', points: 2, topic: '', difficulty: 'easy', status: 'draft' }; renderChAdmin(); },
-  chacancel: function () { CHA.ed = null; CHA.imp = null; renderChAdmin(); },
-  chaedit: function (d) { run(function () { return call('admin.ch.get', { id: d.id }); }).then(function (r) { if (r) { CHA.ed = { id: r.id, kind: r.kind, type: r.type, prompt: r.prompt, correct: r.correct.join('\n'), wrong: r.wrong.join('\n'), explanation: r.explanation, points: r.points, topic: r.topic, difficulty: r.difficulty, status: r.status }; renderChAdmin(); } }); },
-  chasave: function () { chCollect(); var e = CHA.ed; run(function () { return call('admin.ch.save', { id: e.id || undefined, gradeId: CHA.grade, kind: e.kind, type: e.type, prompt: e.prompt, correct: e.correct, wrong: e.wrong, explanation: e.explanation, points: e.points, topic: e.topic, difficulty: e.difficulty, status: e.status }); }).then(function (r) { if (r) { CHA.ed = null; toast('حُفظ النشاط'); admChallenge(); } }); },
-  chacopy: function (d) { run(function () { return call('admin.ch.copy', { id: d.id }); }).then(function (r) { if (r) { toast('نُسخ كمسودة'); admChallenge(); } }); },
-  chadel: function (d) { if (!confirm('حذف النشاط؟')) return; run(function () { return call('admin.ch.delete', { id: d.id }); }).then(function (r) { if (r) admChallenge(); }); },
-  chabulk: function (d) { var ids = Object.keys(CHA.sel); if (!ids.length) { toast('حدّد أنشطة أولًا', true); return; } run(function () { return call('admin.ch.status', { ids: ids, status: d.s }); }).then(function (r) { if (r) { toast('تم تحديث ' + r.updated); admChallenge(); } }); },
-  chcsave: function () {
-    var g = function (id) { return document.getElementById(id); };
-    run(function () { return call('admin.ch.cfg.set', { config: { enabled: g('chc_en').checked ? '1' : '0', count: Number(g('chc_n').value), minutes: Number(g('chc_m').value), bonus: Number(g('chc_b').value), bankCount: Number(g('chc_bk').value), historyDays: Number(g('chc_h').value), includeBank: g('chc_ib').checked ? '1' : '0' } }); }).then(function (r) { if (r) { CHA.cfg = r.config; toast('حُفظت إعدادات التحدي'); } });
-  },
-  chairun: function () { var m = CHA.imp; run(function () { return call('admin.ch.import', { gradeId: CHA.grade, rows: m.rows, dup: m.dup }); }).then(function (r) { if (r) { CHA.imp = null; toast('أُضيف ' + r.added + ' وحُدّث ' + r.updated + ' وتُخطي ' + r.skipped); admChallenge(); } }); },
-  chatemplate: function () { download('challenge-template.csv', toCsv(CH_COLS.map(function (c) { return c[1]; }), [['اكتشف الخطأ', 'أي الجمل الآتية فيها خطأ؟', 'رأيت الطالبون', 'رأيت الطالبين|جاء الطالبون', 'المثنى والجمع ينصبان بالياء', '2', 'جمع المذكر', 'سهل', 'منشور', ''], ['رتب الكلمات', '', 'جاء الطالب مسرعا', '', '', '2', 'الحال', 'سهل', 'مسودة', ''], ['صحح الجملة', 'ذهب الطالبان مسرعون', 'ذهب الطالبان مسرعين', '', 'الحال منصوبة', '3', 'الحال', 'متوسط', 'مسودة', ''], ['أكمل القاعدة', 'الفاعل اسم ........', 'مرفوع|المرفوع', '', '', '2', 'الفاعل', 'سهل', 'مسودة', 'كتابة']]), 'text/csv', true); },
-  chaexport: function () {
-    if (!CHA.list.length) { toast('لا أنشطة للتصدير', true); return; }
-    Promise.all(CHA.list.map(function (r) { return call('admin.ch.get', { id: r.id }); })).then(function (a) { download('challenge-items.csv', toCsv(CH_COLS.map(function (c) { return c[1]; }), a.map(function (r) { return [r.kindName, r.prompt, r.correct.join('|'), r.wrong.join('|'), r.explanation, r.points, r.topic, { easy: 'سهل', medium: 'متوسط', hard: 'صعب' }[r.difficulty], r.status === 'published' ? 'منشور' : 'مسودة', r.type === 'short' ? 'كتابة' : '']; })), 'text/csv', true); });
-  }
 });
 /* ===== شجرة القواعد النحوية (v1.7) ===== */
 var GT = { list: [], cur: null, open: {} };
 var GA = { topics: { videos: [], lab: [], exams: [] }, grade: null, list: [], tables: [], exams: [], cur: null, ed: null, meta: null, prev: false, imp: null };
 var GT_KINDS = { definition: ['📖', 'التعريف'], conditions: ['📌', 'الشروط'], types: ['🧩', 'الأنواع'], marks: ['✍️', 'العلامات'], examples: ['💬', 'الأمثلة'], exceptions: ['⚠️', 'الاستثناءات'], mistakes: ['🚫', 'الأخطاء الشائعة'], tables: ['📋', 'الجداول المرتبطة'], practice: ['📝', 'الاختبارات والتدريبات'], custom: ['🔹', 'فرع آخر'] };
-var GT_TABS = { lab: 'مختبر الإعراب', cards: 'بطاقات المراجعة', clinic: 'عيادة الأخطاء', challenge: 'تحدي اليوم', videos: 'فيديوهات الشرح', map: 'خريطة احتراف النحو' };
+var GT_TABS = { lab: 'مختبر الإعراب', clinic: 'عيادة الأخطاء', videos: 'فيديوهات الشرح' };
 function gtNodeHtml(n, adm) {
   var kids = n.children || [], ln = n.links || [];
   return '<li class="gn k-' + esc(n.kind) + (GT.open[n.id] ? ' open' : '') + '" data-id="' + esc(n.id) + '"><button class="gnh" data-act="gtog" data-id="' + esc(n.id) + '"><span class="ic">' + esc(n.icon) + '</span><b>' + esc(n.title) + '</b>' + (adm && n.status === 'draft' ? '<span class="badge">مسودة</span>' : '') + (kids.length ? '<span class="cnt">' + kids.length + '</span>' : '') + '<span class="arr">›</span></button>' +
@@ -2656,79 +2192,8 @@ Object.assign(acts, {
 });
 
 /* ===== سلسلة الإنجاز ومتجر المكافآت (v1.13) ===== */
-var SK = { m: '', d: null }, SR = { d: null };
-var AR = { sub: 'streak', grade: null, cfg: null, rows: [], items: [], kinds: {}, exams: [], orders: [], ed: null };
 var SK_DAYS = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'], SK_MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-function stuStreak() { run(function () { return call('streak.get', { month: SK.m }); }).then(function (d) { if (d) { SK.d = d; SK.m = d.month; renderStreak(); } }); }
-function renderStreak() {
-  var d = SK.d, y = +d.month.slice(0, 4), mo = +d.month.slice(5, 7), on = {}, i;
-  d.active.forEach(function (x) { on[x] = 1; });
-  var tn = d.today.slice(0, 7) === d.month ? +d.today.slice(8, 10) : 0, cells = '';
-  for (i = 0; i < d.firstWeekday; i++) cells += '<span class="skc e"></span>';
-  for (i = 1; i <= d.daysInMonth; i++) cells += '<span class="skc' + (on[i] ? ' on' : '') + (i === tn ? ' today' : '') + '">' + (on[i] ? '🔥' : i) + '</span>';
-  var msg = !d.enabled ? 'نظام النقاط للسلسلة متوقف حاليًا، لكن أيام نشاطك تُسجَّل.' : d.todayActive ? '✅ أحسنت! أنجزت نشاطًا تعليميًا اليوم.' : '⏳ لم تنجز نشاطًا اليوم بعد: أعرب جملة، أو أنجز اختبارًا أو جدولًا أو تحدي اليوم أو راجع بطاقة (الدخول وحده لا يُحتسب).';
-  V().innerHTML = '<div class="card"><h2>🔥 سلسلة الإنجاز اليومي</h2><p class="muted">' + msg + '</p></div>' +
-    '<div class="skstats"><div class="card sks"><b>' + d.current + '</b><span>أيام متتالية الآن</span></div><div class="card sks"><b>' + d.longest + '</b><span>أطول سلسلة</span></div><div class="card sks"><b>' + d.total + '</b><span>إجمالي أيام النشاط</span></div><div class="card sks"><b>' + d.points + '</b><span>نقاط من السلسلة</span></div></div>' +
-    (d.enabled ? '<div class="card"><p class="muted">كل يوم نشاط = <b>' + d.cfg.dayPoints + '</b> نقطة' + (d.cfg.bonusEvery ? '، ومكافأة <b>' + d.cfg.bonus + '</b> نقطة عن كل <b>' + d.cfg.bonusEvery + '</b> أيام متتالية' + (d.toBonus ? ' (يتبقى ' + d.toBonus + ' للمكافأة القادمة)' : '') : '') + '.</p></div>' : '') +
-    '<div class="card"><div class="row skh"><button class="btn sm ghost" data-act="skm" data-d="-1">‹ السابق</button><b class="sp">' + SK_MON[mo - 1] + ' ' + y + '</b><button class="btn sm ghost" data-act="skm" data-d="1">التالي ›</button></div><div class="skgrid">' + SK_DAYS.map(function (x) { return '<span class="skc hd">' + x + '</span>'; }).join('') + cells + '</div></div>';
-}
-function stuStore() { run(function () { return call('store.list'); }).then(function (d) { if (d) { SR.d = d; renderStore(); } }); }
-function renderStore() {
-  var d = SR.d;
-  V().innerHTML = '<div class="card row"><h2>🎁 متجر المكافآت</h2><span class="sp"></span><div class="srbal"><b>' + d.balance + '</b> نقطة متاحة</div></div><p class="muted" style="padding:0 4px">متجر نقاط تعليمية فقط؛ تُخصم التكلفة من رصيدك (المكتسب ' + d.earned + ' − المصروف ' + d.spent + ').</p>' +
-    (d.items.length ? '<div class="srgrid">' + d.items.map(function (it) { return '<div class="card sri' + (it.owned ? ' own' : '') + '"><div class="ic">' + esc(it.icon) + '</div><b>' + esc(it.title) + '</b><span class="badge">' + esc(it.kindName) + '</span>' + (it.description ? '<p class="muted">' + esc(it.description) + '</p>' : '') + '<div class="row"><span class="cost">' + it.cost + ' نقطة</span><span class="sp"></span>' + (it.left != null ? '<small class="muted">المتبقي ' + it.left + '</small>' : '') + '</div><button class="btn ' + (it.canBuy ? 'gold' : 'ghost') + '" data-act="srbuy" data-id="' + esc(it.id) + '"' + (it.canBuy ? '' : ' disabled') + '>' + (it.canBuy ? 'استبدال' : esc(it.reason)) + '</button></div>'; }).join('') + '</div>' : '<div class="card"><div class="empty">لا مكافآت متاحة الآن.</div></div>') +
-    '<div class="card"><h3>مشترياتي</h3>' + (d.orders.length ? d.orders.map(function (o) { return '<div class="lrow"><span class="ic">' + esc(o.icon) + '</span><div class="sp"><b>' + esc(o.title) + '</b> <span class="muted">' + esc(o.kindName) + ' · ' + o.cost + ' نقطة · ' + esc(String(o.at).slice(0, 10)) + '</span></div><span class="badge ' + (o.status === 'done' ? 'pub' : '') + '">' + (o.status === 'done' ? 'مُفعّلة' : 'بانتظار تسليم المعلم') + '</span></div>'; }).join('') : '<div class="empty">لم تستبدل أي مكافأة بعد.</div>') + '</div>';
-}
-function admRewards() {
-  AR.grade = AR.grade || A.grade;
-  Promise.all([run(function () { return call('admin.streak.get', { gradeId: AR.grade }); }), run(function () { return call('admin.store.list', { gradeId: AR.grade }); }), run(function () { return call('admin.store.orders', {}); }), run(function () { return call('admin.exams', { gradeId: AR.grade }); })]).then(function (a) {
-    if (!a[0]) return; AR.cfg = a[0].config; AR.rows = a[0].rows; AR.items = a[1] ? a[1].items : []; AR.kinds = a[1] ? a[1].kinds : {}; AR.orders = a[2] || []; AR.exams = a[3] || []; renderRewards();
-  });
-}
-function rwCollect() { if (!AR.ed) return; document.querySelectorAll('[data-rf]').forEach(function (el) { AR.ed[el.dataset.rf] = el.type === 'checkbox' ? el.checked : el.value; }); }
-function renderRewards() {
-  var pc = AR.orders.filter(function (o) { return o.status === 'pending'; }).length;
-  var h = '<div class="card row"><h3>🔥 السلسلة والمتجر</h3><span class="sp"></span>' + gradeSelect('rwg', AR.grade).replace('data-chg="rwg"', 'data-chg="rwgrade"') + '</div><div class="tabs sub">' + [['streak', 'سلسلة الإنجاز'], ['items', 'مكافآت المتجر'], ['orders', 'الطلبات' + (pc ? ' (' + pc + ')' : '')]].map(function (t) { return '<button class="tab' + (AR.sub === t[0] ? ' on' : '') + '" data-act="rwsub" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
-  if (AR.sub === 'streak') {
-    var c = AR.cfg;
-    h += '<div class="card"><h3>قواعد النقاط</h3><p class="muted">يُحتسب اليوم نشاطًا فقط عند عمل تعليمي حقيقي: تسليم اختبار، إعراب كلمة، تحدي اليوم، جدول مكتمل، مراجعة بطاقة. تسجيل الدخول لا يُحتسب.</p><label class="chk"><input type="checkbox" id="rs_en"' + (c.enabled === '1' ? ' checked' : '') + '> تفعيل نقاط السلسلة</label><div class="lab3"><label>نقاط كل يوم نشاط<input type="number" min="0" max="20" id="rs_d" value="' + esc(c.dayPoints) + '"></label><label>مكافأة كل (أيام متتالية، 0 = بلا)<input type="number" min="0" max="60" id="rs_e" value="' + esc(c.bonusEvery) + '"></label><label>نقاط المكافأة<input type="number" min="0" max="200" id="rs_b" value="' + esc(c.bonus) + '"></label></div><div class="row"><button class="btn gold" data-act="rwscfg">حفظ</button></div></div>' +
-      '<div class="card"><h3>سلسلة طلاب الصف</h3>' + (AR.rows.length ? '<div class="scroll"><table class="t"><thead><tr><th>الطالب</th><th>الحالية</th><th>الأطول</th><th>أيام النشاط</th><th>نقاط السلسلة</th></tr></thead><tbody>' + AR.rows.map(function (r) { return '<tr><td>' + esc(r.name) + '</td><td>' + r.current + '</td><td>' + r.longest + '</td><td>' + r.total + '</td><td>' + r.points + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">لا طلاب.</div>') + '</div>';
-  } else if (AR.sub === 'items') {
-    if (AR.ed) h += rwEditor();
-    else {
-      h += '<div class="card row"><button class="btn gold" data-act="rwnew">+ مكافأة جديدة</button><span class="muted">الاختبار الإضافي المربوط بمكافأة منشورة يُخفى عن الطلاب حتى يشتروه.</span></div>';
-      if (!AR.items.length) h += '<div class="card"><div class="empty">لا مكافآت بعد.</div></div>';
-      AR.items.forEach(function (it) { h += '<div class="card lrow"><span class="ic" style="font-size:1.5rem">' + esc(it.icon) + '</span><div class="sp"><b>' + esc(it.title) + '</b><br><span class="muted">' + esc(it.kindName) + ' · ' + it.cost + ' نقطة · بيع ' + it.sold + (it.stock ? ' من ' + it.stock : '') + (it.repeat ? ' · قابلة للتكرار' : '') + '</span></div><span class="badge ' + (it.status === 'published' ? 'pub' : '') + '">' + (it.status === 'published' ? 'منشورة' : 'مسودة') + '</span><button class="btn sm" data-act="rwedit" data-id="' + esc(it.id) + '">تعديل</button><button class="btn sm danger" data-act="rwdel" data-id="' + esc(it.id) + '">حذف</button></div>'; });
-    }
-  } else {
-    h += '<p class="muted">طلبات الاستبدال. الشارة والاختبار يُفعَّلان تلقائيًا؛ أما الشهادة والتدريبات والامتيازات فتبقى «بانتظار التسليم» حتى تؤكد أنت. الاسترداد يعيد النقاط للطالب.</p>';
-    if (!AR.orders.length) h += '<div class="card"><div class="empty">لا طلبات بعد.</div></div>';
-    AR.orders.forEach(function (o) { h += '<div class="card lrow"><div class="sp"><b>' + esc(o.title) + '</b><br><span class="muted">' + esc(o.student) + ' · ' + esc(o.kindName) + ' · ' + o.cost + ' نقطة · ' + esc(String(o.at).slice(0, 10)) + '</span></div><span class="badge ' + (o.status === 'done' ? 'pub' : '') + '">' + ({ done: 'تم', pending: 'بانتظار التسليم', refunded: 'مُستردّ' }[o.status]) + '</span>' + (o.status === 'pending' ? '<button class="btn sm gold" data-act="rwo" data-id="' + esc(o.id) + '" data-s="done">تم التسليم</button>' : '') + (o.status !== 'refunded' ? '<button class="btn sm danger" data-act="rwo" data-id="' + esc(o.id) + '" data-s="refunded">استرداد</button>' : '') + '</div>'; });
-  }
-  V().innerHTML = h;
-}
-function rwEditor() {
-  var e = AR.ed;
-  return '<div class="card"><h3>' + (e.id ? 'تعديل مكافأة' : 'مكافأة جديدة') + '</h3><div class="lab3"><label>الاسم<input data-rf="title" value="' + esc(e.title) + '"></label><label>الأيقونة<input data-rf="icon" maxlength="4" value="' + esc(e.icon) + '"></label><label>النوع<select data-rf="kind" data-chg="rwkind">' + Object.keys(AR.kinds).map(function (k) { return '<option value="' + k + '"' + (e.kind === k ? ' selected' : '') + '>' + esc(AR.kinds[k]) + '</option>'; }).join('') + '</select></label></div>' +
-    (e.kind === 'exam' ? '<label>الاختبار المفتوح (من هذا الصف)<select data-rf="refId"><option value="">— اختر —</option>' + AR.exams.map(function (x) { return '<option value="' + esc(x.id) + '"' + (e.refId === x.id ? ' selected' : '') + '>' + esc(x.title) + '</option>'; }).join('') + '</select></label>' : '') +
-    '<div class="lab3"><label>التكلفة (نقاط)<input type="number" min="1" data-rf="cost" value="' + esc(e.cost) + '"></label><label>الكمية (0 = بلا حد)<input type="number" min="0" data-rf="stock" value="' + esc(e.stock) + '"></label><label>الحالة<select data-rf="status"><option value="published"' + (e.status === 'published' ? ' selected' : '') + '>منشورة</option><option value="draft"' + (e.status !== 'published' ? ' selected' : '') + '>مسودة</option></select></label></div>' +
-    '<label>الوصف<textarea rows="2" data-rf="description">' + esc(e.description) + '</textarea></label><label class="chk"><input type="checkbox" data-rf="repeat"' + (e.repeat ? ' checked' : '') + '> يمكن شراؤها أكثر من مرة</label><p class="muted">الصف: ' + esc((S.grades.filter(function (g) { return g.id === AR.grade; })[0] || {}).name || '') + ' (تظهر لطلاب هذا الصف فقط)</p><div class="row"><button class="btn gold" data-act="rwsave">حفظ</button><button class="btn ghost" data-act="rwcancel">إلغاء</button></div></div>';
-}
 Object.assign(acts, {
-  skm: function (d) { var y = +SK.m.slice(0, 4), m = +SK.m.slice(5, 7) + Number(d.d); if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } SK.m = y + '-' + (m < 10 ? '0' : '') + m; stuStreak(); },
-  srbuy: function (d) {
-    var it = SR.d.items.filter(function (x) { return x.id === d.id; })[0]; if (!it || !confirm('استبدال «' + it.title + '» مقابل ' + it.cost + ' نقطة؟')) return;
-    var rid = 'r' + Date.now() + Math.random().toString(36).slice(2, 6);
-    run(function () { return call('store.buy', { id: d.id, rid: rid }); }).then(function (r) { if (r) { toast(r.status === 'pending' ? 'تم الاستبدال — بانتظار تسليم المعلم' : (r.kind === 'exam' ? 'تم الاستبدال — ظهر الاختبار في قائمة الاختبارات' : 'تم الاستبدال')); } stuStore(); });
-  },
-  rwsub: function (d) { rwCollect(); AR.sub = d.t; AR.ed = null; renderRewards(); },
-  rwscfg: function () { var g = function (i) { return document.getElementById(i); }; run(function () { return call('admin.streak.set', { config: { enabled: g('rs_en').checked ? '1' : '0', dayPoints: Number(g('rs_d').value), bonusEvery: Number(g('rs_e').value), bonus: Number(g('rs_b').value) } }); }).then(function (r) { if (r) { AR.cfg = r.config; toast('حُفظت قواعد السلسلة'); } }); },
-  rwnew: function () { AR.ed = { id: '', title: '', icon: '🎁', kind: 'badge', refId: '', cost: 10, stock: 0, status: 'draft', description: '', repeat: false }; renderRewards(); },
-  rwcancel: function () { AR.ed = null; renderRewards(); },
-  rwedit: function (d) { var it = AR.items.filter(function (x) { return x.id === d.id; })[0]; if (it) { AR.ed = { id: it.id, title: it.title, icon: it.icon, kind: it.kind, refId: it.refId, cost: it.cost, stock: it.stock, status: it.status, description: it.description, repeat: it.repeat }; renderRewards(); } },
-  rwsave: function () { rwCollect(); var e = AR.ed; run(function () { return call('admin.store.save', { id: e.id || undefined, gradeId: AR.grade, title: e.title, icon: e.icon, kind: e.kind, refId: e.refId, cost: Number(e.cost), stock: Number(e.stock), status: e.status, description: e.description, repeat: !!e.repeat }); }).then(function (r) { if (r) { AR.ed = null; toast('حُفظت المكافأة'); admRewards(); } }); },
-  rwdel: function (d) { if (!confirm('حذف المكافأة؟ تبقى طلبات الطلاب السابقة.')) return; run(function () { return call('admin.store.delete', { id: d.id }); }).then(function (r) { if (r) admRewards(); }); },
-  rwo: function (d) { if (d.s === 'refunded' && !confirm('استرداد الطلب وإعادة النقاط للطالب؟')) return; run(function () { return call('admin.store.order.set', { id: d.id, status: d.s }); }).then(function (r) { if (r) { toast(d.s === 'done' ? 'تم التسليم' : 'أُعيدت النقاط'); admRewards(); } }); }
 });
 
 /* ===== الرحلة وبنك القطع والأقسام (v1.14) ===== */
@@ -2835,7 +2300,7 @@ Object.assign(acts, {
 document.addEventListener('click', function (e) { var b = e.target.closest('[data-act]'); if (b && acts[b.dataset.act]) acts[b.dataset.act](b.dataset, b); });
 document.addEventListener('change', function (e) {
   var b = e.target.closest('[data-chg]'); if (!b) return;
-  if (b.dataset.chg === 'ag') { A.grade = b.value; ({ courses: admCourses, tables: admTables, import: admImport, inbox: admInbox, gami: admGami, certs: admCerts, map: admMap, lab: admLab, cards: admCards, clinic: admClinic, challenge: admChallenge, rewards: admRewards, passages: admPassages, features: admFeatures, tree: admTree, home: admHome, qimport: admQImport, bank: admBank, exams: admExams, grading: admGrading, videos: admVideos, explain: admExplain, preview: admPreview })[A.tab](); }
+  if (b.dataset.chg === 'ag') { A.grade = b.value; ({ tables: admTables, import: admImport, inbox: admInbox, gami: admGami, lab: admLab, clinic: admClinic, passages: admPassages, features: admFeatures, tree: admTree, home: admHome, qimport: admQImport, bank: admBank, exams: admExams, grading: admGrading, videos: admVideos, explain: admExplain })[A.tab](); }
   else if (b.dataset.chg === 'imfile') imFile(b.files && b.files[0]);
   else if (b.dataset.chg === 'qifile') qiFile(b.files && b.files[0]);
   else if (b.dataset.chg === 'qigrade') { QI.grade = b.value; if (QI.prev) qiPreview(); }
@@ -2849,14 +2314,6 @@ document.addEventListener('change', function (e) {
   else if (b.dataset.chg === 'imt') { var q = b.dataset.k.split(':'), t = IM.tables[+q[0]]; t[q[1]] = b.value; imPreview(); }
   else if (b.dataset.chg === 'imc') { var c = b.dataset.k.split(','), tt = IM.tables[+c[0]]; if (b.type === 'checkbox') tt.on[+c[1]] = b.checked; else tt.columns[+c[1]] = b.value; imPreview(); }
   else if (b.dataset.chg === 'sg') acts.sfilter();
-  else if (b.dataset.chg === 'ccgrade') { ccCollect(); CC.grade = b.value; admCerts(); }
-  else if (b.dataset.chg === 'ccrule') { ccCollect(); CC.rule = b.value; renderCerts(); }
-  else if (b.dataset.chg === 'ccrerender') { ccCollect(); renderCerts(); }
-  else if (b.dataset.chg === 'ccpick') { CC.pick[b.dataset.id] = b.checked; }
-  else if (b.dataset.chg === 'certimg') {
-    var f = b.files && b.files[0], id = b.dataset.id; if (!f) return;
-    imgToData(f, id === 'teacher' ? 360 : 420, id === 'teacher' ? 'image/jpeg' : 'image/png').then(function (data) { return run(function () { return call('admin.cert.asset', { id: id, data: data }); }).then(function (r) { if (r) { CC.assets[id] = data; ccCollect(); renderCerts(); toast('حُفظت الصورة'); } }); }).catch(function (e) { toast(e.message || 'تعذر رفع الصورة', true); });
-  }
   else if (b.dataset.chg === 'homeimg') { var hf = b.files && b.files[0]; if (hf) imgToData(hf, 360, 'image/jpeg').then(function (data) { return run(function () { return call('admin.home.photo', { data: data }); }).then(function (r) { if (r) { homeCollect(); HM.photo = data; renderHome(); toast('حُفظت الصورة'); } }); }); }
   else if (b.dataset.chg === 'clgrade') { CL.grade = b.value; CL.student = null; admClinic(); }
   else if (b.dataset.chg === 'lbidup') { LB.imp.dup = b.value; labImportPreview(); }
@@ -2865,29 +2322,17 @@ document.addEventListener('change', function (e) {
   else if (b.dataset.chg === 'eximpdup') { W.EX.imp.dup = b.value; W.EX.imp.key = ''; eximpPreview(); }
   else if (b.dataset.chg === 'eximppub') { W.EX.imp.publish = b.checked; W.EX.imp.key = ''; }
   else if (b.dataset.chg === 'eximpfile') { var ef = b.files && b.files[0]; if (ef) qiParseFile(ef).then(function (d) { W.EX.imp = { name: ef.name, rows: d.rows, dup: 'skip', publish: true, prev: null, key: '' }; eximpPreview(); }).catch(function (e) { toast(e.message || 'تعذرت قراءة الملف', true); }); }
-  else if (b.dataset.chg === 'chagrade') { CHA.grade = b.value; CHA.ed = null; CHA.imp = null; admChallenge(); }
-  else if (b.dataset.chg === 'chakind') { CHA.kind = b.value; admChallenge(); }
-  else if (b.dataset.chg === 'chasel') { if (b.checked) CHA.sel[b.dataset.id] = 1; else delete CHA.sel[b.dataset.id]; }
-  else if (b.dataset.chg === 'chakindset') { chCollect(); renderChAdmin(); }
-  else if (b.dataset.chg === 'chadup') { CHA.imp.dup = b.value; chImpPreview(); }
-  else if (b.dataset.chg === 'chans') { CHS.ans[b.dataset.id] = b.value; }
-  else if (b.dataset.chg === 'chafile') { var cf2 = b.files && b.files[0]; if (cf2) { var cx = cf2.name.split('.').pop().toLowerCase(), cr = new FileReader(); cr.onload = function () { var go = function (rows) { if (!rows.length) return; CHA.imp = { name: cf2.name, rows: rows, dup: 'skip', prev: null }; chImpPreview(); }; if (cx === 'json') go(chJsonRows(cr.result)); else if (cx === 'xlsx') parseXlsx(cr.result).then(function (sh) { go(chGrid(sh.length ? sh[0].grid : [])); }); else go(chGrid(parseCsv(cr.result))); }; if (cx === 'xlsx') cr.readAsArrayBuffer(cf2); else cr.readAsText(cf2, 'utf-8'); } }
   else if (b.dataset.chg === 'gagrade') { GA.grade = b.value; admTree(); }
   else if (b.dataset.chg === 'gtfile') { var gf = b.files && b.files[0]; if (gf) { var gr = new FileReader(); gr.onload = function () { var tr; try { tr = JSON.parse(String(gr.result).replace(/^\uFEFF/, '')); } catch (x) { toast('ملف JSON غير صالح', true); return; } run(function () { return call('admin.tree.import', { gradeId: GA.grade, tree: tr, preview: true }); }).then(function (p) { if (p) { GA.imp = { name: gf.name, tree: tr, prev: p }; renderTreeAdmin(); } }); }; gr.readAsText(gf, 'utf-8'); } }
-  else if (b.dataset.chg === 'rwgrade') { AR.grade = b.value; AR.ed = null; admRewards(); }
-  else if (b.dataset.chg === 'rwkind') { rwCollect(); AR.ed.kind = b.value; renderRewards(); }
   else if (b.dataset.chg === 'apgrade') { AP.grade = b.value; AP.ed = null; admPassages(); }
   else if (b.dataset.chg === 'pstopic') { PS.topic = b.value; PS.q = (document.getElementById('psq') || {}).value || ''; stuPassages(); }
   else if (b.dataset.chg === 'pslevel') { PS.level = b.value; PS.q = (document.getElementById('psq') || {}).value || ''; stuPassages(); }
   else if (b.dataset.chg === 'bssel') { bsRefresh(b.dataset.k); }
   else if (b.dataset.chg === 'bsall') { [].forEach.call(document.querySelectorAll('.bsx[data-k=' + b.dataset.k + ']'), function (x) { x.checked = b.checked; }); bsRefresh(b.dataset.k); }
   else if (b.dataset.chg === 'qselall') { [].forEach.call(document.querySelectorAll('[data-chg=qsel]'), function (x) { x.checked = b.checked; W.QB.sel[x.dataset.id] = b.checked; }); var n = Object.keys(W.QB.sel).filter(function (k) { return W.QB.sel[k]; }).length, qb = document.querySelector('[data-act=qdelsel]'); if (qb) { qb.disabled = !n; qb.textContent = 'حذف المحدد (' + n + ')'; } }
-  else if (b.dataset.chg === 'cbgrade') { CB.grade = b.value; CB.ed = null; CB.imp = null; admCards(); }
-  else if (b.dataset.chg === 'cbstatus') { CB.status = b.value; admCards(); }
   else if (b.dataset.chg === 'cdsel') { if (b.checked) CB.sel[b.dataset.id] = 1; else delete CB.sel[b.dataset.id]; }
   else if (b.dataset.chg === 'cddup') { CB.imp.dup = b.value; cardPreview(); }
   else if (b.dataset.chg === 'cdist') { CB.imp.status = b.value; }
-  else if (b.dataset.chg === 'cstopic') { CS.topic = b.value; stuCards(); }
   else if (b.dataset.chg === 'cdfile') { var cf = b.files && b.files[0]; if (cf) { var ext = cf.name.split('.').pop().toLowerCase(), fr = new FileReader(); fr.onload = function () { var go = function (grid) { var rows = cardGrid(grid); if (!rows.length) return; CB.imp = { name: cf.name, rows: rows, dup: 'skip', status: 'draft', prev: null }; cardPreview(); }; if (ext === 'xlsx') parseXlsx(fr.result).then(function (sh) { go(sh.length ? sh[0].grid : []); }); else go(parseCsv(fr.result)); }; if (ext === 'xlsx') fr.readAsArrayBuffer(cf); else fr.readAsText(cf, 'utf-8'); } }
   else if (b.dataset.chg === 'vstopic') { VS.topic = b.value; stuVideos(); }
   else if (b.dataset.chg === 'vtopic') { A.vtopic = b.value; admVideos(); }
@@ -2895,7 +2340,6 @@ document.addEventListener('change', function (e) {
   else if (b.dataset.chg === 'lbgrade') { LB.grade = b.value; LB.ed = null; LB.imp = null; admLab(); }
   else if (b.dataset.chg === 'lstopic') { LS.topic = b.value; stuLab(); }
   else if (b.dataset.chg === 'lsdiff') { LS.diff = b.value; stuLab(); }
-  else if (b.dataset.chg === 'mpgrade') { MP.grade = b.value; admMap(); }
   else if (b.dataset.chg === 'gmgrade') { gmCollect(); GM.grade = b.value; admGami(); }
   else if (b.dataset.chg === 'honoropt') { run(function () { return call('prefs.set', { honorOptOut: b.checked }); }).then(function (r) { if (r) { toast(r.honorOptOut ? 'أُخفي اسمك' : 'اسمك ظاهر'); stuHonor(); } }); }
   else if (b.dataset.chg === 'mf') { PG.mf = b.value; admInbox(); }
@@ -2904,14 +2348,12 @@ document.addEventListener('change', function (e) {
 });
 document.addEventListener('change', function (e) {
   var t = e.target;
-  if (t.dataset && t.dataset.cp !== undefined && t.dataset.chg === undefined && CC.cfg && document.getElementById('ccprev')) { ccCollect(); ccPreview(); }
   if (t.dataset && t.dataset.bind && (t.type === 'checkbox' || t.type === 'radio' || t.tagName === 'SELECT')) { bindSet(t); var re = { admBank: admBank, renderQE: renderQE, admGrading: admGrading }[t.dataset.re]; if (re) re(); }
   if (t.dataset && t.dataset.ans && t.type === 'radio' && W.RUN && t.checked) { W.RUN.answers[t.dataset.ans] = t.value; W.RUN.dirty[t.dataset.ans] = t.value; sched(); }
 });
 document.addEventListener('toggle', function (e) { var d = e.target; if (d && d.dataset && d.dataset.imd !== undefined) IM.open[d.dataset.imd] = d.open; }, true);
 document.addEventListener('input', function (e) {
   var t = e.target;
-  if (t.dataset && t.dataset.cp !== undefined && CC.cfg && document.getElementById('ccprev')) { ccCollect(); ccPreview(); }
   if (t.dataset && t.dataset.bind && t.type !== 'checkbox' && t.type !== 'radio' && t.tagName !== 'SELECT') bindSet(t);
   if (t.dataset && t.dataset.ans && t.type !== 'radio' && W.RUN) { W.RUN.answers[t.dataset.ans] = t.value; W.RUN.dirty[t.dataset.ans] = t.value; sched(); }
   if (t.id === 'lbtext' && LB.ed) { LB.ed.text = t.value; var ch = document.getElementById('lbchips'), tk = t.value.trim().split(/\s+/).filter(Boolean), on = {}; LB.ed.words.forEach(function (w) { on[w.i] = 1; }); if (ch) ch.innerHTML = tk.map(function (x, i) { return '<button class="chip' + (on[i] ? ' on' : '') + '" data-act="lbtok" data-i="' + i + '">' + esc(x) + '</button>'; }).join(''); }
